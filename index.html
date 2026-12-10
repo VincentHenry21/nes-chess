@@ -415,8 +415,36 @@ html[data-piece-style="diamond"] .ch-piece { filter: drop-shadow(0 2px 2px rgba(
 .avatar-pick.sel { border-color: var(--bw); }
 .avatar-pick svg { width: 100%; height: auto; }
 .support-qr { width: 180px; max-width: 100%; border-radius: var(--radius-md); border: 1px solid var(--line); }
+.account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.account-avatar .ph-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* ---------- Profile photo ---------- */
+.ph-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ph-block h3 { font-size: 15px; margin-bottom: 4px; }
+.ph-block .toolbar-row { margin-top: 10px; }
+/* ---------- Achievements and medals ---------- */
+.ach-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ach-card { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow-sm); }
+.ach-card.unlocked { border-color: var(--line-strong); }
+.ach-card.unlocked .ach-medal svg { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25)); }
+.ach-card.locked { opacity: 0.62; }
+.ach-card.locked .ach-medal svg { filter: grayscale(1); }
+.ach-medal { width: 64px; height: 64px; flex-shrink: 0; }
+.ach-medal svg { width: 100%; height: 100%; display: block; }
+.ach-body { flex: 1; min-width: 0; }
+.ach-title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.ach-desc { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.ach-state { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 999px; padding: 3px 9px; margin-top: 8px; background: var(--surface-2); color: var(--muted); }
+.ach-card.unlocked .ach-state { background: var(--bw); color: var(--bg); }
+.ach-bar { height: 8px; border-radius: 999px; background: var(--surface-3); margin-top: 10px; overflow: hidden; }
+.ach-bar-fill { display: block; height: 100%; border-radius: 999px; }
+.ach-count { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.ach-home-row { display: flex; gap: 12px; align-items: center; }
+.ach-home-medal { width: 56px; height: 56px; flex-shrink: 0; }
+.ach-home-medal svg { width: 100%; height: 100%; display: block; }
 @media (max-width: 560px) {
   .promo-row { grid-template-columns: repeat(2, 1fr); }
+  .ach-list { grid-template-columns: 1fr; }
+  .ach-medal { width: 56px; height: 56px; }
 }
 </style>
 </head>
@@ -532,6 +560,9 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       <div class="card card-pad" id="rankCard"></div>
     </div>
     <div class="section">
+      <div class="card card-pad" id="achHomeCard"></div>
+    </div>
+    <div class="section">
       <div class="section-head">
         <h2 data-i18n="Board theme">Board theme</h2>
         <a href="#settings" data-i18n="Change theme">Change theme</a>
@@ -603,6 +634,15 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       <p data-i18n="Your progress is saved on this device, under your account.">Your progress is saved on this device, under your account.</p>
     </div>
     <div class="card card-pad" id="accountCard"></div>
+  </section>
+
+  <!-- ================= ACHIEVEMENTS ================= -->
+  <section class="view" id="view-achievements">
+    <div class="view-head">
+      <h1 data-i18n="Achievements">Achievements</h1>
+      <p data-i18n="Win games, finish lessons, and solve puzzles to earn medals.">Win games, finish lessons, and solve puzzles to earn medals.</p>
+    </div>
+    <div id="achievementsList"></div>
   </section>
 
   <!-- ================= SETTINGS ================= -->
@@ -706,18 +746,21 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
 
 <script>
 /* =================================================================
-   NES:Chess v1.0.0 - real chess in black and white.
+   NES:Chess v1.2.0 - real chess in black and white.
    Rules engine: chess.js 0.10.3 from CDN (window.Chess).
    Single file, no build step. Modules: Core, Store, Avatars, Account,
-   Progress, Sounds, Pieces, Board, Bot, Lessons, Online, Support, Game.
+   Progress, Achievements, Sounds, Pieces, Board, Bot, Lessons, Online, Support, Game.
    ================================================================= */
 const Core = (() => {
 /* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const TERMS_VERSION = '1.0';
 /* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
-const MAINTENANCE = false;
+const MAINTENANCE = true;
 const WHATS_NEW = {
+  '1.2.0': [
+    'Twelve detailed animal avatars with richer art, your own profile photo stored on this device, and a new Achievements view with redesigned 3D gold, silver and bronze medals.'
+  ],
   '1.1.0': [
     'Detailed Staunton-style chess pieces and a clearer board: stronger square contrast, bigger move dots, clearer highlights, a red check glow, slide animations, and a captured-pieces tray with a material score. New Stone, Wood, Neon and Diamond piece and board styles with real 3D texture in Settings, each with its own material sound.'
   ],
@@ -732,6 +775,7 @@ const WHATS_NEW = {
 };
 /* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
 const PATCH_DATES = {
+  '1.2.0': '10 Dec 2026',
   '1.1.0': '10 Dec 2026',
   '1.0.0': '10 Dec 2026'
 };
@@ -867,7 +911,34 @@ const I18N_EN = {
   'Screenshot': 'Screenshot',
   'Chess engine could not load. Check your connection and reload.': 'Chess engine could not load. Check your connection and reload.',
   'insufficient material': 'insufficient material',
-  'threefold repetition': 'threefold repetition'
+  'threefold repetition': 'threefold repetition',
+  'Achievements': 'Achievements',
+  'Win games, finish lessons, and solve puzzles to earn medals.': 'Win games, finish lessons, and solve puzzles to earn medals.',
+  'View achievements': 'View achievements',
+  'medals': 'medals',
+  'Locked': 'Locked', 'Unlocked': 'Unlocked',
+  'Profile photo': 'Profile photo',
+  'Add a photo': 'Add a photo', 'Replace photo': 'Replace photo', 'Remove photo': 'Remove photo',
+  'Your photo stays on this device only. It is never uploaded to any server.': 'Your photo stays on this device only. It is never uploaded to any server.',
+  'That file is not an image. Please choose an image file.': 'That file is not an image. Please choose an image file.',
+  'Could not use that photo. Please try another image.': 'Could not use that photo. Please try another image.',
+  'Photo removed.': 'Photo removed.',
+  'First Win': 'First Win', 'Win your first game.': 'Win your first game.',
+  '10 Wins': '10 Wins', 'Win 10 games.': 'Win 10 games.',
+  '25 Wins': '25 Wins', 'Win 25 games.': 'Win 25 games.',
+  'Win Streak 3': 'Win Streak 3', 'Win 3 games in a row.': 'Win 3 games in a row.',
+  'Win Streak 5': 'Win Streak 5', 'Win 5 games in a row.': 'Win 5 games in a row.',
+  'First Lesson': 'First Lesson', 'Finish your first lesson.': 'Finish your first lesson.',
+  '5 Lessons': '5 Lessons', 'Finish 5 lessons.': 'Finish 5 lessons.',
+  'All 9 Lessons': 'All 9 Lessons', 'Finish all 9 lessons.': 'Finish all 9 lessons.',
+  'Daily Puzzle': 'Daily Puzzle', 'Solve the puzzle of the day.': 'Solve the puzzle of the day.',
+  'Puzzle Week': 'Puzzle Week', 'Solve puzzles 7 days in a row.': 'Solve puzzles 7 days in a row.',
+  '10 Games': '10 Games', 'Play 10 games.': 'Play 10 games.',
+  '50 Games': '50 Games', 'Play 50 games.': 'Play 50 games.',
+  '100 Games': '100 Games', 'Play 100 games.': 'Play 100 games.',
+  'Online Victor': 'Online Victor', 'Win your first online match.': 'Win your first online match.',
+  'Online Champion': 'Online Champion', 'Win 5 online matches.': 'Win 5 online matches.',
+  'Grandmaster': 'Grandmaster', 'Reach 3500 XP.': 'Reach 3500 XP.'
 };
 const I18N_MY = {
   'Real chess, black and white.': 'စစ်တုရင် အစစ်၊ အဖြူနဲ့ အမည်း။',
@@ -966,7 +1037,34 @@ const I18N_MY = {
   'Screenshot': 'စခရင်ရှော့',
   'Chess engine could not load. Check your connection and reload.': 'စစ်တုရင် အင်ဂျင် ဖွင့်လို့ မရပါဘူး။ အင်တာနက် စစ်ပြီး ပြန်ဖွင့်ပါ။',
   'insufficient material': 'ပစ္စည်း မလုံလောက်ခြင်း',
-  'threefold repetition': 'သုံးကြိမ် ထပ်ခြင်း'
+  'threefold repetition': 'သုံးကြိမ် ထပ်ခြင်း',
+  'Achievements': 'အောင်မြင်မှုများ',
+  'Win games, finish lessons, and solve puzzles to earn medals.': 'ဂိမ်းတွေ နိုင်ပါ၊ သင်ခန်းစာတွေ ပြီးပါ၊ ပုစ္ဆာတွေ ဖြေရှင်းပြီး ဆုတံဆိပ်တွေ ရယူပါ။',
+  'View achievements': 'အောင်မြင်မှုတွေ ကြည့်မယ်',
+  'medals': 'ဆုတံဆိပ်များ',
+  'Locked': 'သော့ပိတ်ထားပါတယ်', 'Unlocked': 'ဖွင့်ပြီးပါပြီ',
+  'Profile photo': 'ပရိုဖိုင်ဓာတ်ပုံ',
+  'Add a photo': 'ဓာတ်ပုံ ထည့်မယ်', 'Replace photo': 'ဓာတ်ပုံ အစားထိုးမယ်', 'Remove photo': 'ဓာတ်ပုံ ဖျက်မယ်',
+  'Your photo stays on this device only. It is never uploaded to any server.': 'သင့်ဓာတ်ပုံက ဒီစက်ပေါ်မှာပဲ ရှိပါတယ်။ ဆာဗာတစ်ခုကိုမှ အပ်လုဒ်လုပ်ခြင်း မရှိပါဘူး။',
+  'That file is not an image. Please choose an image file.': 'အဲဒီဖိုင်က ဓာတ်ပုံ မဟုတ်ပါဘူး။ ဓာတ်ပုံဖိုင် တစ်ခုခု ရွေးပါ။',
+  'Could not use that photo. Please try another image.': 'အဲဒီဓာတ်ပုံကို သုံးလို့ မရပါဘူး။ တခြား ဓာတ်ပုံ တစ်ခုခု ထပ်ကြိုးစားပါ။',
+  'Photo removed.': 'ဓာတ်ပုံ ဖျက်ပြီးပါပြီ။',
+  'First Win': 'ပထမဆုံး နိုင်ပွဲ', 'Win your first game.': 'ပထမဆုံး ဂိမ်းကို နိုင်ပါ။',
+  '10 Wins': '၁၀ ပွဲ နိုင်ခြင်း', 'Win 10 games.': 'ဂိမ်း ၁၀ ပွဲ နိုင်ပါ။',
+  '25 Wins': '၂၅ ပွဲ နိုင်ခြင်း', 'Win 25 games.': 'ဂိမ်း ၂၅ ပွဲ နိုင်ပါ။',
+  'Win Streak 3': '၃ ပွဲ ဆက်တိုက် နိုင်ခြင်း', 'Win 3 games in a row.': 'ဂိမ်း ၃ ပွဲ ဆက်တိုက် နိုင်ပါ။',
+  'Win Streak 5': '၅ ပွဲ ဆက်တိုက် နိုင်ခြင်း', 'Win 5 games in a row.': 'ဂိမ်း ၅ ပွဲ ဆက်တိုက် နိုင်ပါ။',
+  'First Lesson': 'ပထမဆုံး သင်ခန်းစာ', 'Finish your first lesson.': 'ပထမဆုံး သင်ခန်းစာကို ပြီးအောင် လုပ်ပါ။',
+  '5 Lessons': 'သင်ခန်းစာ ၅ ခု', 'Finish 5 lessons.': 'သင်ခန်းစာ ၅ ခု ပြီးအောင် လုပ်ပါ။',
+  'All 9 Lessons': 'သင်ခန်းစာ ၉ ခု အားလုံး', 'Finish all 9 lessons.': 'သင်ခန်းစာ ၉ ခု အားလုံး ပြီးအောင် လုပ်ပါ။',
+  'Daily Puzzle': 'နေ့စဉ် ပုစ္ဆာ', 'Solve the puzzle of the day.': 'နေ့စဉ် ပုစ္ဆာကို ဖြေရှင်းပါ။',
+  'Puzzle Week': 'ပုစ္ဆာ တစ်ပတ်', 'Solve puzzles 7 days in a row.': 'ပုစ္ဆာကို ၇ ရက် ဆက်တိုက် ဖြေရှင်းပါ။',
+  '10 Games': '၁၀ ပွဲ ကစားခြင်း', 'Play 10 games.': 'ဂိမ်း ၁၀ ပွဲ ကစားပါ။',
+  '50 Games': '၅၀ ပွဲ ကစားခြင်း', 'Play 50 games.': 'ဂိမ်း ၅၀ ပွဲ ကစားပါ။',
+  '100 Games': '၁၀၀ ပွဲ ကစားခြင်း', 'Play 100 games.': 'ဂိမ်း ၁၀၀ ပွဲ ကစားပါ။',
+  'Online Victor': 'အွန်လိုင်း နိုင်ပွဲ', 'Win your first online match.': 'ပထမဆုံး အွန်လိုင်းပွဲကို နိုင်ပါ။',
+  'Online Champion': 'အွန်လိုင်း ချန်ပီယံ', 'Win 5 online matches.': 'အွန်လိုင်းပွဲ ၅ ပွဲ နိုင်ပါ။',
+  'Grandmaster': 'ဂရန်းမာစတာ', 'Reach 3500 XP.': 'XP 3500 ရအောင် လုပ်ပါ။'
 };
 function t(s) { return (settings.lang === 'my' && I18N_MY[s]) ? I18N_MY[s] : s; }
 function applyLang(lang, skipSave) {
@@ -991,7 +1089,7 @@ function toast(msg) {
 }
 
 /* ---------------- Router ---------------- */
-const VIEWS = ['home', 'play', 'lessons', 'online', 'account', 'settings', 'support', 'patchnotes', 'terms', 'cookies'];
+const VIEWS = ['home', 'play', 'lessons', 'online', 'account', 'achievements', 'settings', 'support', 'patchnotes', 'terms', 'cookies'];
 function route() {
   const h = (location.hash || '#home').replace('#', '').split('?')[0];
   const v = VIEWS.indexOf(h) >= 0 ? h : 'home';
@@ -1002,6 +1100,7 @@ function route() {
   if (v === 'lessons') Lessons.renderList();
   if (v === 'online') Online.renderCard();
   if (v === 'account') Account.renderCard();
+  if (v === 'achievements') Achievements.render();
   if (v === 'settings') Settings.renderCard();
   if (v === 'support') Support.renderCards();
   if (v === 'patchnotes') renderPatchNotes();
@@ -1159,12 +1258,13 @@ const Store = (() => {
     if (_dbp) return _dbp;
     _dbp = new Promise((resolve, reject) => {
       if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
-      const req = indexedDB.open(DB_NAME, 2);
+      const req = indexedDB.open(DB_NAME, 3);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('accounts')) db.createObjectStore('accounts', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('progress')) db.createObjectStore('progress', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('coffees')) db.createObjectStore('coffees', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
@@ -1221,7 +1321,7 @@ const Store = (() => {
     }
   }
   async function clearAll() {
-    for (const s of ['accounts', 'progress', 'coffees']) {
+    for (const s of ['accounts', 'progress', 'coffees', 'photos']) {
       try {
         const db = await openDb();
         await new Promise((res, rej) => {
@@ -1236,77 +1336,181 @@ const Store = (() => {
   return { get: get, getAll: getAll, put: put, del: del, clearAll: clearAll };
 })();
 
-/* ---------------- Avatars: 8 animal faces, same set as the other NES apps ---------------- */
+/* ---------------- Avatars: 12 detailed animal faces ---------------- */
 const Avatars = (() => {
-  const wrap = inner => '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' + inner + '</svg>';
-  const fox = wrap(
-    '<path d="M10 16L6 4l12 6z" fill="#e07b39"/><path d="M38 16l4-12-12 6z" fill="#e07b39"/>' +
-    '<path d="M10 15l-2-7 7 4z" fill="#f6c9a8"/><path d="M38 15l2-7-7 4z" fill="#f6c9a8"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#e07b39"/>' +
-    '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
-    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
-    '<path d="M22 32h4l-2 3.4z" fill="#2b2118"/>'
-  );
-  const panda = wrap(
-    '<circle cx="12" cy="11" r="6" fill="#2b2118"/><circle cx="36" cy="11" r="6" fill="#2b2118"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#fff" stroke="#e5e0f1"/>' +
-    '<ellipse cx="17" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(-15 17 25)"/>' +
-    '<ellipse cx="31" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(15 31 25)"/>' +
-    '<circle cx="17.5" cy="24" r="1.8" fill="#fff"/><circle cx="30.5" cy="24" r="1.8" fill="#fff"/>' +
-    '<ellipse cx="24" cy="33" rx="3" ry="2.2" fill="#2b2118"/>' +
-    '<path d="M24 35v2.5M20.5 38.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round"/>'
-  );
-  const cat = wrap(
-    '<path d="M11 18L8 5l12 7z" fill="#8a7f9e"/><path d="M37 18l3-13-12 7z" fill="#8a7f9e"/>' +
-    '<path d="M11.5 16.5L9.8 8.5l6 4z" fill="#f6c9d8"/><path d="M36.5 16.5l1.7-8-6 4z" fill="#f6c9d8"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#8a7f9e"/>' +
-    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
-    '<path d="M22 31h4l-2 2.6z" fill="#e58aa5"/>' +
-    '<path d="M8 27h7M9 32l6-2M33 25h7M33 30l6 2" stroke="#cfc6e6" stroke-width="1.4" stroke-linecap="round"/>'
-  );
-  const owl = wrap(
-    '<path d="M11 14L7 4l9 6z" fill="#8b5e34"/><path d="M37 14l4-10-9 6z" fill="#8b5e34"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#8b5e34"/>' +
-    '<circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/>' +
-    '<circle cx="17.5" cy="25" r="2.6" fill="#2b2118"/><circle cx="30.5" cy="25" r="2.6" fill="#2b2118"/>' +
-    '<path d="M24 29l-3.4 4h6.8z" fill="#f59e0b"/>' +
-    '<path d="M18 37c2 1.6 4 2.4 6 2.4s4-.8 6-2.4" stroke="#5b3a1a" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
-  );
-  const rabbit = wrap(
-    '<ellipse cx="17" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/><ellipse cx="31" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/>' +
-    '<ellipse cx="17" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/><ellipse cx="31" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/>' +
-    '<circle cx="24" cy="29" r="14" fill="#cfc9dd"/>' +
-    '<circle cx="18.5" cy="27" r="2.2" fill="#2b2118"/><circle cx="29.5" cy="27" r="2.2" fill="#2b2118"/>' +
-    '<path d="M22 32h4l-2 2.6z" fill="#e58aa5"/>' +
-    '<path d="M22 35h4v3a2 2 0 0 1-4 0z" fill="#fff" stroke="#b9b3c9"/>'
-  );
-  const tiger = wrap(
-    '<path d="M11 18L8 5l12 7z" fill="#e07b39"/><path d="M37 18l3-13-12 7z" fill="#e07b39"/>' +
-    '<circle cx="24" cy="27" r="15" fill="#f59e0b"/>' +
-    '<path d="M14 18l4 1.5M34 18l-4 1.5M13 25h4M31 25h4M15 14l3 2M30 14l-3 2" stroke="#2b2118" stroke-width="1.8" stroke-linecap="round"/>' +
-    '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
-    '<circle cx="18" cy="26" r="2.2" fill="#2b2118"/><circle cx="30" cy="26" r="2.2" fill="#2b2118"/>' +
-    '<path d="M22 32h4l-2 3.4z" fill="#e58aa5"/>'
-  );
-  const frog = wrap(
-    '<circle cx="15" cy="13" r="6.5" fill="#22c55e"/><circle cx="33" cy="13" r="6.5" fill="#22c55e"/>' +
-    '<circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="33" cy="13" r="3" fill="#fff"/>' +
-    '<circle cx="15" cy="13" r="1.6" fill="#2b2118"/><circle cx="33" cy="13" r="1.6" fill="#2b2118"/>' +
-    '<circle cx="24" cy="28" r="15" fill="#22c55e"/>' +
-    '<circle cx="14" cy="24" r="3.5" fill="#86efac" opacity="0.7"/><circle cx="34" cy="24" r="3.5" fill="#86efac" opacity="0.7"/>' +
-    '<path d="M16 32c2.5 2.6 5.2 3.8 8 3.8s5.5-1.2 8-3.8" stroke="#14532d" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
-  );
-  const bird = wrap(
-    '<path d="M24 6c1.5-2.5 4-3.5 6-3-.5 2.5-2.5 4-5 4.5" fill="#f59e0b"/>' +
-    '<circle cx="24" cy="26" r="15" fill="#38bdf8"/>' +
-    '<path d="M15 18c2-2.5 5-4 9-4" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
-    '<circle cx="18.5" cy="24" r="2.4" fill="#2b2118"/><circle cx="29.5" cy="24" r="2.4" fill="#2b2118"/>' +
-    '<path d="M24 29l-4 2.5c1.2 2 2.6 3 4 3s2.8-1 4-3z" fill="#f59e0b"/>' +
-    '<path d="M12 38c3 2 6 3 12 3s9-1 12-3" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
-  );
-  const ALL = { fox: fox, panda: panda, cat: cat, owl: owl, rabbit: rabbit, tiger: tiger, frog: frog, bird: bird };
-  const KEYS = ['fox', 'panda', 'cat', 'owl', 'rabbit', 'tiger', 'frog', 'bird'];
-  function svgFor(key) { return ALL[key] || ALL.fox; }
+  let _uidc = 0;
+  /* wrap() stamps a fresh id suffix on every call, so the same avatar can
+     appear twice on one page (home header + account card) without duplicate
+     gradient ids, the same pattern the Pieces module uses. */
+  function wrap(inner) {
+    const u = 'av' + (++_uidc);
+    return '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' + inner.split('{U}').join(u) + '</svg>';
+  }
+  const BUILDERS = {
+    fox: () => wrap(
+      '<defs><radialGradient id="f{U}" cx="0.5" cy="0.4" r="0.75"><stop offset="0" stop-color="#f6a45c"/><stop offset="0.6" stop-color="#e07b39"/><stop offset="1" stop-color="#c25a1a"/></radialGradient>' +
+      '<linearGradient id="e{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e07b39"/><stop offset="1" stop-color="#b34a16"/></linearGradient></defs>' +
+      '<path d="M11 17L5 3l13 7z" fill="url(#e{U})"/><path d="M37 17l6-14-13 7z" fill="url(#e{U})"/>' +
+      '<path d="M10.5 14.5L8 7l6.5 4z" fill="#fff"/><path d="M37.5 14.5L40 7l-6.5 4z" fill="#fff"/>' +
+      '<path d="M10.8 15.8L9.6 9.6l5.4 3.4z" fill="#f6c9a8"/><path d="M37.2 15.8l1.2-6.2-5.4 3.4z" fill="#f6c9a8"/>' +
+      '<circle cx="24" cy="27" r="15" fill="url(#f{U})"/>' +
+      '<path d="M9.5 29l3.5-2.5 1 3.5-3.5 2z" fill="#fff" opacity="0.9"/><path d="M38.5 29l-3.5-2.5-1 3.5 3.5 2z" fill="#fff" opacity="0.9"/>' +
+      '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
+      '<circle cx="18" cy="25" r="2.4" fill="#2b2118"/><circle cx="30" cy="25" r="2.4" fill="#2b2118"/>' +
+      '<circle cx="18.8" cy="24.2" r="0.8" fill="#fff"/><circle cx="30.8" cy="24.2" r="0.8" fill="#fff"/>' +
+      '<path d="M22 32h4l-2 3.4z" fill="#2b2118"/>' +
+      '<path d="M24 35.4v1.6M21 37.5c.9 1 1.9 1.5 3 1.5s2.1-.5 3-1.5" stroke="#2b2118" stroke-width="1.3" stroke-linecap="round" fill="none"/>'
+    ),
+    panda: () => wrap(
+      '<defs><radialGradient id="w{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e4f2"/></radialGradient>' +
+      '<radialGradient id="d{U}" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#4a4038"/><stop offset="1" stop-color="#241d18"/></radialGradient></defs>' +
+      '<circle cx="12" cy="11" r="6" fill="url(#d{U})"/><circle cx="36" cy="11" r="6" fill="url(#d{U})"/>' +
+      '<circle cx="12" cy="10" r="2.5" fill="#5a4f45" opacity="0.8"/><circle cx="36" cy="10" r="2.5" fill="#5a4f45" opacity="0.8"/>' +
+      '<circle cx="24" cy="27" r="15" fill="url(#w{U})"/>' +
+      '<ellipse cx="24" cy="40" rx="10" ry="4" fill="#e5e0f1" opacity="0.7"/>' +
+      '<ellipse cx="17" cy="25" rx="4" ry="5.5" fill="url(#d{U})" transform="rotate(-15 17 25)"/>' +
+      '<ellipse cx="31" cy="25" rx="4" ry="5.5" fill="url(#d{U})" transform="rotate(15 31 25)"/>' +
+      '<circle cx="17.5" cy="24" r="1.9" fill="#241d18"/><circle cx="30.5" cy="24" r="1.9" fill="#241d18"/>' +
+      '<circle cx="18.2" cy="23.3" r="0.7" fill="#fff"/><circle cx="31.2" cy="23.3" r="0.7" fill="#fff"/>' +
+      '<ellipse cx="24" cy="33" rx="3" ry="2.2" fill="#2b2118"/>' +
+      '<path d="M24 35v2.5M20.5 38.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+    ),
+    cat: () => wrap(
+      '<defs><radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#b3a8cc"/><stop offset="1" stop-color="#7d709c"/></radialGradient></defs>' +
+      '<path d="M11 18L8 5l12 7z" fill="url(#f{U})"/><path d="M37 18l3-13-12 7z" fill="url(#f{U})"/>' +
+      '<path d="M11.5 16.5L9.8 8.5l6 4z" fill="#f6c9d8"/><path d="M36.5 16.5l1.7-8-6 4z" fill="#f6c9d8"/>' +
+      '<circle cx="24" cy="27" r="15" fill="url(#f{U})"/>' +
+      '<path d="M20.5 15.5l1 4M24 14.5v4.5M27.5 15.5l-1 4" stroke="#6b5f86" stroke-width="1.8" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="18" cy="25" r="2.7" fill="#e8a020"/><circle cx="30" cy="25" r="2.7" fill="#e8a020"/>' +
+      '<circle cx="18" cy="25" r="1.3" fill="#2b2118"/><circle cx="30" cy="25" r="1.3" fill="#2b2118"/>' +
+      '<circle cx="18.8" cy="24.2" r="0.7" fill="#fff"/><circle cx="30.8" cy="24.2" r="0.7" fill="#fff"/>' +
+      '<path d="M22 31h4l-2 2.6z" fill="#e58aa5"/>' +
+      '<path d="M24 33.6v1.4M21.5 35.5c.8.9 1.6 1.3 2.5 1.3s1.7-.4 2.5-1.3" stroke="#2b2118" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
+      '<path d="M8 27h7M9 32l6-2M33 25h7M33 30l6 2" stroke="#cfc6e6" stroke-width="1.4" stroke-linecap="round"/>'
+    ),
+    owl: () => wrap(
+      '<defs><radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#b57a3e"/><stop offset="1" stop-color="#7a4a1e"/></radialGradient>' +
+      '<linearGradient id="b{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>' +
+      '<path d="M11 15L7 4l9 6z" fill="#7a4a1e"/><path d="M37 15l4-11-9 6z" fill="#7a4a1e"/>' +
+      '<circle cx="24" cy="27" r="15" fill="url(#f{U})"/>' +
+      '<path d="M18 37c2 1.6 4 2.4 6 2.4s4-.8 6-2.4" stroke="#5b3a1a" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<path d="M16 41.5c2.5 1.4 5.2 2 8 2s5.5-.6 8-2" stroke="#5b3a1a" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.7"/>' +
+      '<circle cx="17.5" cy="25" r="6.5" fill="#fff" stroke="#d9a441" stroke-width="1"/>' +
+      '<circle cx="30.5" cy="25" r="6.5" fill="#fff" stroke="#d9a441" stroke-width="1"/>' +
+      '<circle cx="17.5" cy="25" r="3.4" fill="#e8a020"/><circle cx="30.5" cy="25" r="3.4" fill="#e8a020"/>' +
+      '<circle cx="17.5" cy="25" r="1.7" fill="#2b2118"/><circle cx="30.5" cy="25" r="1.7" fill="#2b2118"/>' +
+      '<circle cx="18.2" cy="24.3" r="0.7" fill="#fff"/><circle cx="31.2" cy="24.3" r="0.7" fill="#fff"/>' +
+      '<path d="M24 29l-3.4 4h6.8z" fill="url(#b{U})"/>'
+    ),
+    rabbit: () => wrap(
+      '<defs><linearGradient id="e{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfc9dd"/><stop offset="1" stop-color="#a89ec2"/></linearGradient>' +
+      '<linearGradient id="i{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c9d8"/><stop offset="1" stop-color="#e58aa5"/></linearGradient>' +
+      '<radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#e3deef"/><stop offset="1" stop-color="#bfb6d4"/></radialGradient></defs>' +
+      '<ellipse cx="17" cy="11" rx="4.5" ry="10" fill="url(#e{U})"/><ellipse cx="31" cy="11" rx="4.5" ry="10" fill="url(#e{U})"/>' +
+      '<ellipse cx="17" cy="12" rx="2" ry="6.5" fill="url(#i{U})"/><ellipse cx="31" cy="12" rx="2" ry="6.5" fill="url(#i{U})"/>' +
+      '<circle cx="24" cy="29" r="14" fill="url(#f{U})"/>' +
+      '<circle cx="14" cy="31" r="2.5" fill="#f6c9d8" opacity="0.8"/><circle cx="34" cy="31" r="2.5" fill="#f6c9d8" opacity="0.8"/>' +
+      '<circle cx="18.5" cy="27" r="2.2" fill="#2b2118"/><circle cx="29.5" cy="27" r="2.2" fill="#2b2118"/>' +
+      '<circle cx="19.3" cy="26.2" r="0.8" fill="#fff"/><circle cx="30.3" cy="26.2" r="0.8" fill="#fff"/>' +
+      '<path d="M22 32h4l-2 2.6z" fill="#e58aa5"/>' +
+      '<path d="M22 35h4v3a2 2 0 0 1-4 0z" fill="#fff" stroke="#b9b3c9"/>'
+    ),
+    tiger: () => wrap(
+      '<defs><radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#ffc25e"/><stop offset="0.6" stop-color="#f59e0b"/><stop offset="1" stop-color="#e07b00"/></radialGradient></defs>' +
+      '<path d="M11 18L8 5l12 7z" fill="#f59e0b"/><path d="M37 18l3-13-12 7z" fill="#f59e0b"/>' +
+      '<path d="M11.5 16.5L10 9.5l5.5 3.5z" fill="#3a2410"/><path d="M36.5 16.5L38 9.5l-5.5 3.5z" fill="#3a2410"/>' +
+      '<circle cx="24" cy="27" r="15" fill="url(#f{U})"/>' +
+      '<path d="M21 14.5l1.5 3.5M24 14v4M27 14.5l-1.5 3.5" stroke="#3a2410" stroke-width="1.8" stroke-linecap="round" fill="none"/>' +
+      '<path d="M13 25h4M31 25h4M14 31l3.5-1M30 31l-3.5-1" stroke="#3a2410" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
+      '<circle cx="18" cy="26" r="2.3" fill="#2b2118"/><circle cx="30" cy="26" r="2.3" fill="#2b2118"/>' +
+      '<circle cx="18.8" cy="25.2" r="0.8" fill="#fff"/><circle cx="30.8" cy="25.2" r="0.8" fill="#fff"/>' +
+      '<path d="M22 32h4l-2 3.4z" fill="#e58aa5"/>'
+    ),
+    frog: () => wrap(
+      '<defs><radialGradient id="g{U}" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></radialGradient>' +
+      '<radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#6ee7a0"/><stop offset="1" stop-color="#22c55e"/></radialGradient></defs>' +
+      '<circle cx="15" cy="13" r="6.5" fill="url(#g{U})"/><circle cx="33" cy="13" r="6.5" fill="url(#g{U})"/>' +
+      '<circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="33" cy="13" r="3" fill="#fff"/>' +
+      '<circle cx="15" cy="13" r="1.6" fill="#2b2118"/><circle cx="33" cy="13" r="1.6" fill="#2b2118"/>' +
+      '<circle cx="15.8" cy="12.2" r="0.8" fill="#fff"/><circle cx="33.8" cy="12.2" r="0.8" fill="#fff"/>' +
+      '<circle cx="24" cy="28" r="15" fill="url(#f{U})"/>' +
+      '<ellipse cx="24" cy="40" rx="9" ry="3.5" fill="#86efac" opacity="0.6"/>' +
+      '<circle cx="14" cy="24" r="3.5" fill="#86efac" opacity="0.7"/><circle cx="34" cy="24" r="3.5" fill="#86efac" opacity="0.7"/>' +
+      '<circle cx="21" cy="28" r="0.9" fill="#14532d"/><circle cx="27" cy="28" r="0.9" fill="#14532d"/>' +
+      '<path d="M16 32c2.5 2.6 5.2 3.8 8 3.8s5.5-1.2 8-3.8" stroke="#14532d" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
+    ),
+    bird: () => wrap(
+      '<defs><radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#7dd3fc"/><stop offset="0.6" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></radialGradient>' +
+      '<linearGradient id="b{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>' +
+      '<path d="M24 7c1.5-2.5 4-3.5 6-3-.5 2.5-2.5 4-5 4.5" fill="#f59e0b"/>' +
+      '<path d="M22 7.5c.8-2.2 2.6-3.4 4.5-3.4-.3 2.2-1.8 3.6-3.7 4.2" fill="#fbbf24"/>' +
+      '<circle cx="24" cy="26" r="15" fill="url(#f{U})"/>' +
+      '<ellipse cx="16" cy="30" rx="2.5" ry="3.5" fill="#fff" opacity="0.35" transform="rotate(-20 16 30)"/>' +
+      '<path d="M12 36c3 2.5 6.5 3.8 12 3.8" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<path d="M15 18c2-2.5 5-4 9-4" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.6"/>' +
+      '<circle cx="18.5" cy="24" r="2.4" fill="#2b2118"/><circle cx="29.5" cy="24" r="2.4" fill="#2b2118"/>' +
+      '<circle cx="19.3" cy="23.2" r="0.8" fill="#fff"/><circle cx="30.3" cy="23.2" r="0.8" fill="#fff"/>' +
+      '<path d="M24 29l-4 2.5c1.2 2 2.6 3 4 3s2.8-1 4-3z" fill="url(#b{U})"/>'
+    ),
+    lion: () => wrap(
+      '<defs><radialGradient id="m{U}" cx="0.5" cy="0.42" r="0.72"><stop offset="0" stop-color="#f59e0b"/><stop offset="0.6" stop-color="#b45309"/><stop offset="1" stop-color="#7c2d12"/></radialGradient>' +
+      '<radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#fde3b3"/><stop offset="1" stop-color="#eab676"/></radialGradient></defs>' +
+      '<circle cx="41.5" cy="27" r="3.5" fill="#92400e"/><circle cx="36.4" cy="39.4" r="3.5" fill="#92400e"/>' +
+      '<circle cx="24" cy="44.5" r="3.5" fill="#92400e"/><circle cx="11.6" cy="39.4" r="3.5" fill="#92400e"/>' +
+      '<circle cx="6.5" cy="27" r="3.5" fill="#92400e"/><circle cx="11.6" cy="14.6" r="3.5" fill="#92400e"/>' +
+      '<circle cx="24" cy="9.5" r="3.5" fill="#92400e"/><circle cx="36.4" cy="14.6" r="3.5" fill="#92400e"/>' +
+      '<circle cx="24" cy="27" r="17.5" fill="url(#m{U})"/>' +
+      '<circle cx="13" cy="16" r="3" fill="#eab676"/><circle cx="35" cy="16" r="3" fill="#eab676"/>' +
+      '<circle cx="24" cy="27" r="12.5" fill="url(#f{U})"/>' +
+      '<ellipse cx="24" cy="34" rx="6.5" ry="4.5" fill="#fff" opacity="0.85"/>' +
+      '<circle cx="19" cy="25" r="2.1" fill="#2b2118"/><circle cx="29" cy="25" r="2.1" fill="#2b2118"/>' +
+      '<circle cx="19.7" cy="24.3" r="0.7" fill="#fff"/><circle cx="29.7" cy="24.3" r="0.7" fill="#fff"/>' +
+      '<path d="M21.5 30.5h5l-2.5 3z" fill="#92400e"/>' +
+      '<path d="M24 33.5v1.5M21.5 35.5c.8.9 1.6 1.4 2.5 1.4s1.7-.5 2.5-1.4" stroke="#2b2118" stroke-width="1.3" stroke-linecap="round" fill="none"/>'
+    ),
+    dog: () => wrap(
+      '<defs><linearGradient id="e{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a06a35"/><stop offset="1" stop-color="#5b3a1a"/></linearGradient>' +
+      '<radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#eec084"/><stop offset="1" stop-color="#c98a3e"/></radialGradient></defs>' +
+      '<ellipse cx="10" cy="24" rx="4" ry="9" fill="url(#e{U})" transform="rotate(12 10 24)"/>' +
+      '<ellipse cx="38" cy="24" rx="4" ry="9" fill="url(#e{U})" transform="rotate(-12 38 24)"/>' +
+      '<circle cx="24" cy="27" r="14.5" fill="url(#f{U})"/>' +
+      '<ellipse cx="24" cy="33" rx="7.5" ry="5.5" fill="#f6d9a8"/>' +
+      '<circle cx="18.5" cy="25" r="2.2" fill="#2b2118"/><circle cx="29.5" cy="25" r="2.2" fill="#2b2118"/>' +
+      '<circle cx="19.3" cy="24.2" r="0.8" fill="#fff"/><circle cx="30.3" cy="24.2" r="0.8" fill="#fff"/>' +
+      '<ellipse cx="24" cy="29.5" rx="3.2" ry="2.4" fill="#3f2d20"/>' +
+      '<ellipse cx="23" cy="28.7" rx="1" ry="0.7" fill="#fff" opacity="0.7"/>' +
+      '<path d="M24 32v2M21 34.5c1 1.2 2 1.8 3 1.8s2-.6 3-1.8" stroke="#3f2d20" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
+      '<ellipse cx="24" cy="38.5" rx="2.2" ry="2.6" fill="#f9a8d4" stroke="#e58aa5" stroke-width="0.8"/>'
+    ),
+    koala: () => wrap(
+      '<defs><radialGradient id="e{U}" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#b6bcc4"/><stop offset="1" stop-color="#6b7280"/></radialGradient>' +
+      '<radialGradient id="f{U}" cx="0.5" cy="0.38" r="0.78"><stop offset="0" stop-color="#d4d8de"/><stop offset="1" stop-color="#9aa0ab"/></radialGradient></defs>' +
+      '<circle cx="11" cy="12" r="7" fill="url(#e{U})"/><circle cx="37" cy="12" r="7" fill="url(#e{U})"/>' +
+      '<circle cx="11" cy="12" r="4" fill="#6b7280"/><circle cx="37" cy="12" r="4" fill="#6b7280"/>' +
+      '<circle cx="24" cy="28" r="14.5" fill="url(#f{U})"/>' +
+      '<ellipse cx="24" cy="40" rx="9" ry="3.5" fill="#c9ced6" opacity="0.7"/>' +
+      '<circle cx="18" cy="25" r="2.1" fill="#2b2118"/><circle cx="30" cy="25" r="2.1" fill="#2b2118"/>' +
+      '<circle cx="18.7" cy="24.3" r="0.7" fill="#fff"/><circle cx="30.7" cy="24.3" r="0.7" fill="#fff"/>' +
+      '<ellipse cx="24" cy="30" rx="4" ry="6" fill="#3f3f46"/>' +
+      '<ellipse cx="22.5" cy="27.5" rx="1.2" ry="2" fill="#fff" opacity="0.5"/>' +
+      '<path d="M21 37.5c.9 1 1.9 1.5 3 1.5s2.1-.5 3-1.5" stroke="#3f3f46" stroke-width="1.3" stroke-linecap="round" fill="none"/>'
+    ),
+    penguin: () => wrap(
+      '<defs><radialGradient id="b{U}" cx="0.5" cy="0.35" r="0.8"><stop offset="0" stop-color="#4b5563"/><stop offset="1" stop-color="#111827"/></radialGradient>' +
+      '<radialGradient id="w{U}" cx="0.5" cy="0.4" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e5e7eb"/></radialGradient>' +
+      '<linearGradient id="k{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#ea580c"/></linearGradient></defs>' +
+      '<circle cx="24" cy="27" r="15" fill="url(#b{U})"/>' +
+      '<ellipse cx="18" cy="24" rx="4.5" ry="6" fill="url(#w{U})" transform="rotate(-12 18 24)"/>' +
+      '<ellipse cx="30" cy="24" rx="4.5" ry="6" fill="url(#w{U})" transform="rotate(12 30 24)"/>' +
+      '<ellipse cx="24" cy="38" rx="7" ry="4.5" fill="url(#w{U})"/>' +
+      '<circle cx="18" cy="24" r="2.2" fill="#111827"/><circle cx="30" cy="24" r="2.2" fill="#111827"/>' +
+      '<circle cx="18.7" cy="23.3" r="0.8" fill="#fff"/><circle cx="30.7" cy="23.3" r="0.8" fill="#fff"/>' +
+      '<path d="M24 29l-3.5 2.5c1 1.8 2.2 2.8 3.5 2.8s2.5-1 3.5-2.8z" fill="url(#k{U})"/>'
+    )
+  };
+  const KEYS = ['fox', 'panda', 'cat', 'owl', 'rabbit', 'tiger', 'frog', 'bird', 'lion', 'dog', 'koala', 'penguin'];
+  function svgFor(key) { const b = BUILDERS[key] || BUILDERS.fox; return b(); }
   return { svgFor: svgFor, KEYS: KEYS };
 })();
 
@@ -1316,6 +1520,103 @@ const Account = (() => {
   const SESSION_KEY = 'nes_chess_session';
   let current = null;
   let formMode = 'signin';
+  /* Profile photo: one small data URL per account, stored in the 'photos'
+     IndexedDB store (never sent anywhere). photoCache is keyed by account id. */
+  let photoCache = {};
+  async function getPhoto() {
+    const id = accountId();
+    if (Object.prototype.hasOwnProperty.call(photoCache, id)) return photoCache[id];
+    const rec = await Store.get('photos', id);
+    const url = rec && rec.dataUrl ? rec.dataUrl : null;
+    photoCache[id] = url;
+    return url;
+  }
+  async function setPhoto(dataUrl) {
+    const id = accountId();
+    await Store.put('photos', { id: id, dataUrl: dataUrl });
+    photoCache[id] = dataUrl;
+  }
+  async function removePhoto() {
+    const id = accountId();
+    await Store.del('photos', id);
+    photoCache[id] = null;
+  }
+  function avatarHtml() {
+    const url = photoCache[accountId()];
+    if (url) return '<img class="ph-img" src="' + url + '" alt="">';
+    return Avatars.svgFor((current && current.avatar) || 'fox');
+  }
+  function refreshPhotoDisplays() {
+    getPhoto().then(url => {
+      if (!url) return;
+      const home = $('#homeAccountAvatar');
+      if (home) home.innerHTML = '<img class="ph-img" src="' + url + '" alt="">';
+      const head = $('#accAvatarHead');
+      if (head) head.innerHTML = '<img class="ph-img" src="' + url + '" alt="">';
+    }).catch(() => {});
+  }
+  /* Downscale to max 512px on the longest side before storing, so
+     IndexedDB stays light. Rejects with 'notimage' for non-image files. */
+  function downscaleImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || (file.type || '').indexOf('image/') !== 0) { reject(new Error('notimage')); return; }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('load'));
+        img.onload = () => {
+          try {
+            const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+            const scale = Math.min(1, 512 / Math.max(iw, ih));
+            const w = Math.max(1, Math.round(iw * scale)), h = Math.max(1, Math.round(ih * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) { reject(new Error('canvas')); return; }
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          } catch (e) { reject(e); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function photoBlockHtml() {
+    const has = !!photoCache[accountId()];
+    return '<div class="ph-block"><h3>' + esc(t('Profile photo')) + '</h3>' +
+      '<p class="note">' + esc(t('Your photo stays on this device only. It is never uploaded to any server.')) + '</p>' +
+      '<div class="toolbar-row"><button class="btn small" id="phAddBtn" type="button">' + esc(t(has ? 'Replace photo' : 'Add a photo')) + '</button>' +
+      (has ? '<button class="btn ghost small" id="phRemoveBtn" type="button">' + esc(t('Remove photo')) + '</button>' : '') + '</div>' +
+      '<p class="note" id="phErr" style="color:var(--red);min-height:18px;"></p>' +
+      '<input type="file" id="phFile" accept="image/*" hidden></div>';
+  }
+  function wirePhotoBlock(wrap) {
+    const file = wrap.querySelector('#phFile');
+    const addBtn = wrap.querySelector('#phAddBtn');
+    const removeBtn = wrap.querySelector('#phRemoveBtn');
+    const err = wrap.querySelector('#phErr');
+    if (!file || !addBtn) return;
+    addBtn.addEventListener('click', () => file.click());
+    if (removeBtn) removeBtn.addEventListener('click', async () => {
+      await removePhoto();
+      renderCard(); renderHome();
+      Core.toast(t('Photo removed.'));
+    });
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      try {
+        const url = await downscaleImage(f);
+        await setPhoto(url);
+        renderCard(); renderHome();
+      } catch (e) {
+        if (err) err.textContent = (e && e.message === 'notimage') ? t('That file is not an image. Please choose an image file.') : t('Could not use that photo. Please try another image.');
+      }
+      file.value = '';
+    });
+  }
   function guestRecord() {
     return { id: 'guest', name: '', contact: '', passHash: '', createdAt: '', avatar: 'fox', boardTheme: 'classic', pieceStyle: 'classic', boardStyle: 'classic', themesSeen: [] };
   }
@@ -1344,11 +1645,12 @@ const Account = (() => {
     try { sessionId = localStorage.getItem(SESSION_KEY) || null; } catch (e) {}
     if (sessionId) {
       const acc = await Store.get('accounts', sessionId);
-      if (acc && acc.id !== 'guest') { current = normalize(acc); return; }
+      if (acc && acc.id !== 'guest') { current = normalize(acc); getPhoto().catch(() => {}); return; }
     }
     const guest = await Store.get('accounts', 'guest');
     current = guest ? normalize(guest) : guestRecord();
     if (!guest) await Store.put('accounts', current);
+    getPhoto().catch(() => {});
   }
   function get() { return current; }
   function isGuest() { return !current || current.id === 'guest'; }
@@ -1391,7 +1693,8 @@ const Account = (() => {
     const av = $('#homeAccountAvatar'), nm = $('#homeAccountName'), sub = $('#homeAccountSub');
     if (av && nm && sub) {
       const guest = isGuest();
-      av.innerHTML = Avatars.svgFor((current && current.avatar) || 'fox');
+      av.innerHTML = avatarHtml();
+      refreshPhotoDisplays();
       nm.textContent = guest ? t('Guest') : (current.name || t('Guest'));
       sub.textContent = guest ? t('Your progress is saved on this device.') : (current.contact || '');
     }
@@ -1409,8 +1712,11 @@ const Account = (() => {
         '<div class="field"><label>' + esc(t('Password')) + '</label><input id="accPass" type="password" autocomplete="current-password"></div>' +
         '<p class="note" id="accErr" style="color:var(--red);min-height:18px;"></p>' +
         '<div class="toolbar-row"><button class="btn" id="accSubmitBtn" type="button">' + esc(formMode === 'signup' ? t('Create account') : t('Sign in')) + '</button>' +
-        '<button class="btn ghost" id="accSwitchBtn" type="button">' + esc(formMode === 'signup' ? t('Already have an account? Sign in') : t('No account yet? Sign up')) + '</button></div>';
+        '<button class="btn ghost" id="accSwitchBtn" type="button">' + esc(formMode === 'signup' ? t('Already have an account? Sign in') : t('No account yet? Sign up')) + '</button></div>' +
+        photoBlockHtml() +
+        '<div class="toolbar-row" style="margin-top:12px;"><a class="btn ghost small" href="#achievements">' + esc(t('View achievements')) + '</a></div>';
       $('#accSwitchBtn').addEventListener('click', () => { formMode = formMode === 'signup' ? 'signin' : 'signup'; renderCard(); });
+      wirePhotoBlock(wrap);
       $('#accSubmitBtn').addEventListener('click', async () => {
         const name = ($('#accName').value || '').trim();
         const contact = ($('#accContact').value || '').trim();
@@ -1429,7 +1735,7 @@ const Account = (() => {
     }
     const p = Progress.get();
     wrap.innerHTML =
-      '<div class="account-head"><span class="account-avatar">' + Avatars.svgFor(current.avatar) + '</span>' +
+      '<div class="account-head"><span class="account-avatar" id="accAvatarHead">' + avatarHtml() + '</span>' +
       '<div><h2 style="font-size:19px;">' + esc(current.name) + '</h2><p class="note">' + esc(current.contact || '') + '</p></div></div>' +
       '<div class="kpi-grid" style="margin-top:14px;">' +
       '<div class="card kpi" style="box-shadow:none;"><p class="kpi-label">' + esc(t('Games played')) + '</p><p class="kpi-value num">' + (p.games || 0) + '</p></div>' +
@@ -1439,14 +1745,17 @@ const Account = (() => {
       '<div class="avatar-grid">' + Avatars.KEYS.map(k =>
         '<button type="button" class="avatar-pick' + (current.avatar === k ? ' sel' : '') + '" data-avatar="' + k + '" aria-label="' + esc(k) + '">' + Avatars.svgFor(k) + '</button>'
       ).join('') + '</div>' +
-      '<div class="toolbar-row" style="margin-top:16px;"><button class="btn ghost" id="accSignOutBtn" type="button">' + esc(t('Sign out')) + '</button></div>';
+      photoBlockHtml() +
+      '<div class="toolbar-row" style="margin-top:16px;"><a class="btn ghost small" href="#achievements">' + esc(t('View achievements')) + '</a><button class="btn ghost" id="accSignOutBtn" type="button">' + esc(t('Sign out')) + '</button></div>';
     wrap.querySelectorAll('[data-avatar]').forEach(b => b.addEventListener('click', async () => {
       await setAvatar(b.dataset.avatar);
       renderCard(); renderHome();
     }));
+    wirePhotoBlock(wrap);
+    refreshPhotoDisplays();
     $('#accSignOutBtn').addEventListener('click', async () => { await signOut(); renderCard(); renderHome(); Home.render(); });
   }
-  return { loadSession: loadSession, get: get, isGuest: isGuest, accountId: accountId, save: save, setAvatar: setAvatar, signUp: signUp, signIn: signIn, signOut: signOut, renderHome: renderHome, renderCard: renderCard, hashPassword: hashPassword };
+  return { loadSession: loadSession, get: get, isGuest: isGuest, accountId: accountId, save: save, setAvatar: setAvatar, signUp: signUp, signIn: signIn, signOut: signOut, renderHome: renderHome, renderCard: renderCard, hashPassword: hashPassword, getPhoto: getPhoto, setPhoto: setPhoto, removePhoto: removePhoto, avatarHtml: avatarHtml, downscaleImage: downscaleImage, refreshPhotoDisplays: refreshPhotoDisplays };
 })();
 
 /* ---------------- Progress: per-account XP, games, ranks ---------------- */
@@ -1458,11 +1767,12 @@ const Progress = (() => {
   ];
   let cache = null;
   function blank() {
-    return { id: 'prog_' + Account.accountId(), accountId: Account.accountId(), games: 0, wins: 0, losses: 0, draws: 0, xp: 0, lessonsDone: [], puzzleStreak: 0, puzzleLastDay: '', bestWinStreak: 0, winStreak: 0 };
+    return { id: 'prog_' + Account.accountId(), accountId: Account.accountId(), games: 0, wins: 0, losses: 0, draws: 0, xp: 0, lessonsDone: [], puzzleStreak: 0, puzzleLastDay: '', bestWinStreak: 0, winStreak: 0, onlineWins: 0 };
   }
   async function load() {
     const rec = await Store.get('progress', 'prog_' + Account.accountId());
     cache = rec || blank();
+    if (cache.onlineWins == null) cache.onlineWins = 0;
     if (!rec) await Store.put('progress', cache);
     return cache;
   }
@@ -1486,6 +1796,92 @@ const Progress = (() => {
     await save();
   }
   return { load: load, get: get, save: save, reload: reload, rankFor: rankFor, addXp: addXp, recordGame: recordGame, RANKS: RANKS };
+})();
+
+/* ---------------- Achievements: medals earned from real progress ---------------- */
+const Achievements = (() => {
+  const { $, esc, t } = Core;
+  let _uidc = 0;
+  const TIERS = {
+    gold: { c1: '#fef3c7', c2: '#fbbf24', c3: '#b45309', edge: '#92400e', ribbon: '#b91c1c', star: '#fff7cc', bar: '#d97706' },
+    silver: { c1: '#f4f4f5', c2: '#d4d4d8', c3: '#71717a', edge: '#52525b', ribbon: '#1d4ed8', star: '#ffffff', bar: '#6b7280' },
+    bronze: { c1: '#fde8d0', c2: '#d08a4e', c3: '#92400e', edge: '#78350f', ribbon: '#166534', star: '#ffedd5', bar: '#b45309' },
+    locked: { c1: '#e4e4e7', c2: '#a1a1aa', c3: '#71717a', edge: '#52525b', ribbon: '#a1a1aa', star: '#e4e4e7', bar: '#a1a1aa' }
+  };
+  /* 3D medal: radial-gradient disc, ribbon, laurel branches, shine arc,
+     embossed star. Fresh id suffix per call, like Pieces and Avatars. */
+  function medalSvg(tier, locked) {
+    const pal = locked ? TIERS.locked : (TIERS[tier] || TIERS.bronze);
+    const u = 'md' + (++_uidc);
+    const leaf = (x, y, r) => '<ellipse cx="' + x + '" cy="' + y + '" rx="3.4" ry="1.7" fill="#3f6212" transform="rotate(' + r + ' ' + x + ' ' + y + ')"/>';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+      '<defs><radialGradient id="d' + u + '" cx="0.38" cy="0.32" r="0.85"><stop offset="0" stop-color="' + pal.c1 + '"/><stop offset="0.55" stop-color="' + pal.c2 + '"/><stop offset="1" stop-color="' + pal.c3 + '"/></radialGradient></defs>' +
+      '<path d="M24 2 L30 24 L22 28 L16 6 Z" fill="' + pal.ribbon + '"/>' +
+      '<path d="M40 2 L34 24 L42 28 L48 6 Z" fill="' + pal.ribbon + '"/>' +
+      '<path d="M24 2 L32 12 L40 2" fill="' + pal.ribbon + '" opacity="0.85"/>' +
+      leaf(17, 47, -38) + leaf(14.5, 42, -58) + leaf(20.5, 51.5, -12) +
+      leaf(47, 47, 38) + leaf(49.5, 42, 58) + leaf(43.5, 51.5, 12) +
+      '<circle cx="32" cy="38" r="15" fill="url(#d' + u + ')" stroke="' + pal.edge + '" stroke-width="1.4"/>' +
+      '<circle cx="32" cy="38" r="11.5" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1"/>' +
+      '<path d="M22 30 A 12 12 0 0 1 30 26.5" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M32 31.5 L33.9 36 L38.7 36.2 L35 39.2 L36.3 43.8 L32 41.2 L27.7 43.8 L29 39.2 L25.3 36.2 L30.1 36 Z" fill="' + pal.star + '" stroke="' + pal.edge + '" stroke-width="0.8" stroke-linejoin="round"/>' +
+      '</svg>';
+  }
+  const LIST = [
+    { id: 'first-win', tier: 'bronze', title: 'First Win', desc: 'Win your first game.', target: 1, cur: p => p.wins || 0 },
+    { id: 'wins-10', tier: 'silver', title: '10 Wins', desc: 'Win 10 games.', target: 10, cur: p => p.wins || 0 },
+    { id: 'wins-25', tier: 'gold', title: '25 Wins', desc: 'Win 25 games.', target: 25, cur: p => p.wins || 0 },
+    { id: 'streak-3', tier: 'bronze', title: 'Win Streak 3', desc: 'Win 3 games in a row.', target: 3, cur: p => p.bestWinStreak || 0 },
+    { id: 'streak-5', tier: 'silver', title: 'Win Streak 5', desc: 'Win 5 games in a row.', target: 5, cur: p => p.bestWinStreak || 0 },
+    { id: 'lesson-1', tier: 'bronze', title: 'First Lesson', desc: 'Finish your first lesson.', target: 1, cur: p => (p.lessonsDone || []).length },
+    { id: 'lessons-5', tier: 'silver', title: '5 Lessons', desc: 'Finish 5 lessons.', target: 5, cur: p => (p.lessonsDone || []).length },
+    { id: 'lessons-9', tier: 'gold', title: 'All 9 Lessons', desc: 'Finish all 9 lessons.', target: 9, cur: p => (p.lessonsDone || []).length },
+    { id: 'puzzle-1', tier: 'bronze', title: 'Daily Puzzle', desc: 'Solve the puzzle of the day.', target: 1, cur: p => p.puzzleStreak || 0 },
+    { id: 'puzzle-7', tier: 'silver', title: 'Puzzle Week', desc: 'Solve puzzles 7 days in a row.', target: 7, cur: p => p.puzzleStreak || 0 },
+    { id: 'games-10', tier: 'bronze', title: '10 Games', desc: 'Play 10 games.', target: 10, cur: p => p.games || 0 },
+    { id: 'games-50', tier: 'silver', title: '50 Games', desc: 'Play 50 games.', target: 50, cur: p => p.games || 0 },
+    { id: 'games-100', tier: 'gold', title: '100 Games', desc: 'Play 100 games.', target: 100, cur: p => p.games || 0 },
+    { id: 'online-1', tier: 'silver', title: 'Online Victor', desc: 'Win your first online match.', target: 1, cur: p => p.onlineWins || 0 },
+    { id: 'online-5', tier: 'gold', title: 'Online Champion', desc: 'Win 5 online matches.', target: 5, cur: p => p.onlineWins || 0 },
+    { id: 'grandmaster', tier: 'gold', title: 'Grandmaster', desc: 'Reach 3500 XP.', target: 3500, cur: p => p.xp || 0 }
+  ];
+  function stats() {
+    const p = Progress.get();
+    return LIST.map(a => {
+      const cur = Math.min(a.cur(p), a.target);
+      return { id: a.id, tier: a.tier, title: a.title, desc: a.desc, target: a.target, cur: cur, done: cur >= a.target };
+    });
+  }
+  function counts() {
+    const items = stats();
+    return { done: items.filter(i => i.done).length, total: items.length };
+  }
+  function render() {
+    const wrap = $('#achievementsList');
+    if (!wrap) return;
+    const items = stats();
+    const done = items.filter(i => i.done).length;
+    wrap.innerHTML = '<p class="note" style="margin-bottom:12px;">' + done + ' / ' + items.length + ' ' + esc(t('medals')) + '</p>' +
+      '<div class="ach-list">' + items.map(a => {
+        const pct = Math.round(a.cur / a.target * 100);
+        const bar = (TIERS[a.tier] || TIERS.bronze).bar;
+        return '<div class="ach-card' + (a.done ? ' unlocked' : ' locked') + '">' +
+          '<span class="ach-medal">' + medalSvg(a.tier, !a.done) + '</span>' +
+          '<div class="ach-body"><p class="ach-title">' + esc(t(a.title)) + '</p>' +
+          '<p class="ach-desc">' + esc(t(a.desc)) + '</p>' +
+          '<span class="ach-state">' + esc(t(a.done ? 'Unlocked' : 'Locked')) + '</span>' +
+          '<div class="ach-bar"><i class="ach-bar-fill" style="width:' + pct + '%;background:' + bar + ';"></i></div>' +
+          '<p class="ach-count num">' + a.cur + ' / ' + a.target + '</p></div></div>';
+      }).join('') + '</div>';
+  }
+  function summaryHtml() {
+    const c = counts();
+    return '<div class="ach-home-row"><span class="ach-home-medal">' + medalSvg(c.done > 0 ? 'gold' : 'bronze', c.done === 0) + '</span>' +
+      '<div style="flex:1;min-width:0;"><p class="kpi-label">' + esc(t('Achievements')) + '</p>' +
+      '<h2 style="font-size:22px;">' + c.done + ' / ' + c.total + ' ' + esc(t('medals')) + '</h2></div>' +
+      '<a class="btn small" href="#achievements">' + esc(t('View achievements')) + '</a></div>';
+  }
+  return { render: render, counts: counts, summaryHtml: summaryHtml, medalSvg: medalSvg, LIST: LIST, stats: stats };
 })();
 
 /* ---------------- Sounds: small WebAudio effects ---------------- */
@@ -2206,6 +2602,8 @@ const Home = (() => {
         '<p class="note">' + (p.xp || 0) + ' XP' + (rk.next ? ' · ' + esc(t('Next rank')) + ': ' + esc(rk.next.name) + ' (' + rk.next.min + ' XP)' : '') + '</p>' +
         '<div style="height:8px;border-radius:999px;background:var(--surface-3);margin-top:10px;overflow:hidden;"><i style="display:block;height:100%;width:' + pct + '%;background:var(--bw);border-radius:999px;"></i></div>';
     }
+    const ac = $('#achHomeCard');
+    if (ac) ac.innerHTML = Achievements.summaryHtml();
     const dc = $('#dailyPuzzleCard');
     if (dc) {
       const solved = DailyPuzzle.solvedToday();
@@ -2473,7 +2871,7 @@ const Game = (() => {
       const won = (result.indexOf('White') === 0 && s.color === 'white') || (result.indexOf('Black') === 0 && s.color === 'black');
       text = won ? t('You win') : t('You lose');
       Progress.recordGame(won ? 'win' : 'loss');
-      if (won) { Progress.addXp(100); Sounds.win(); } else Sounds.lose();
+      if (won) { const p = Progress.get(); p.onlineWins = (p.onlineWins || 0) + 1; Progress.save(); Progress.addXp(100); Sounds.win(); } else Sounds.lose();
     } else if (result.indexOf('Draw') === 0 || result === 'draw') {
       text = t('Draw');
       Progress.recordGame('draw'); Progress.addXp(25);
@@ -2962,7 +3360,7 @@ async function initApp() {
 }
 initApp();
 /* Test hook: the verification suite drives the app through this. */
-window.__nesChess = { Core: Core, Store: Store, Avatars: Avatars, Account: Account, Progress: Progress, Sounds: Sounds, Pieces: Pieces, Board: Board, Bot: Bot, Lessons: Lessons, DailyPuzzle: DailyPuzzle, Online: Online, Support: Support, Home: Home, Settings: Settings, Game: Game };
+window.__nesChess = { Core: Core, Store: Store, Avatars: Avatars, Account: Account, Progress: Progress, Achievements: Achievements, Sounds: Sounds, Pieces: Pieces, Board: Board, Bot: Bot, Lessons: Lessons, DailyPuzzle: DailyPuzzle, Online: Online, Support: Support, Home: Home, Settings: Settings, Game: Game };
 </script>
 </body>
 </html>
