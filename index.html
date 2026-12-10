@@ -340,28 +340,6 @@ html[data-piece-style="diamond"] .ch-piece { filter: drop-shadow(0 2px 2px rgba(
 .ch-captured svg { width: 24px; height: 24px; }
 .ch-captured .ch-mat { font-weight: 700; font-size: 13px; margin-left: 6px; }
 .ch-diff { width: min(100%, 480px); display: flex; gap: 8px; flex-wrap: wrap; }
-.ch-clock-label { font-size: 13px; font-weight: 600; color: var(--muted); align-self: center; }
-
-/* ---------- Player panels with clocks ---------- */
-.ch-player { width: min(100%, 480px); display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 8px 12px; }
-.ch-player .ch-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 2px solid var(--line-strong); background: var(--surface-2); }
-.ch-player .ch-avatar svg { width: 100%; height: 100%; display: block; }
-.ch-player .ch-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ch-player .ch-who { min-width: 0; flex: 0 1 auto; }
-.ch-player .ch-who b { display: block; font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
-.ch-player .ch-who span { display: block; font-size: 12px; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
-.ch-player .ch-captured { flex: 1; min-width: 0; width: auto; border: none; background: transparent; padding: 0; min-height: 28px; box-shadow: none; }
-.ch-clock { font-family: var(--font-head); font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; flex-shrink: 0; min-width: 74px; text-align: center; }
-.ch-clock.active { border-color: var(--bw); box-shadow: inset 0 0 0 2px var(--bw); }
-.ch-clock.low { color: var(--red); border-color: var(--red); animation: ch-clock-pulse 1s ease-in-out infinite; }
-.ch-clock.crit { animation: ch-clock-pulse 0.5s ease-in-out infinite; }
-@keyframes ch-clock-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-@media (prefers-reduced-motion: reduce) { .ch-clock.low, .ch-clock.crit { animation: none; } }
-.ch-clock.hidden { display: none; }
-@media (max-width: 400px) {
-  .ch-clock { font-size: 17px; min-width: 66px; padding: 5px 8px; }
-  .ch-player .ch-who b, .ch-player .ch-who span { max-width: 84px; }
-}
 
 /* ---------- Lessons ---------- */
 .ch-lesson-list { display: flex; flex-direction: column; gap: 12px; }
@@ -519,7 +497,7 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
       </span>
     </a>
     <div class="header-spacer"></div>
-    <div class="seg" id="langSeg" role="group" aria-label="Language">
+    <div class="seg lang-seg" id="langSeg" role="group" aria-label="Language">
       <button type="button" data-lang="en" class="on">EN</button>
       <button type="button" data-lang="my">MY</button>
     </div>
@@ -611,30 +589,10 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
           <button type="button" data-diff="hard" data-i18n="Hard">Hard</button>
         </div>
       </div>
-      <div class="ch-diff" id="playClockRow">
-        <span class="ch-clock-label" data-i18n="Time control">Time control</span>
-        <div class="seg" id="clockSeg" role="group" aria-label="Time control">
-          <button type="button" data-tc="0" data-i18n="No clock">No clock</button>
-          <button type="button" data-tc="5" data-i18n="5 min">5 min</button>
-          <button type="button" data-tc="10" class="on" data-i18n="10 min">10 min</button>
-          <button type="button" data-tc="15" data-i18n="15 min">15 min</button>
-          <button type="button" data-tc="30" data-i18n="30 min">30 min</button>
-        </div>
-      </div>
-      <div class="ch-player" id="panelBlack">
-        <span class="ch-avatar" id="blackAvatar"></span>
-        <span class="ch-who"><b id="blackName">Black</b><span id="blackSub"></span></span>
-        <div class="ch-captured" id="capturedBlack" aria-label="Pieces captured by Black"></div>
-        <span class="ch-clock num hidden" id="clockBlack" aria-label="Black clock">10:00</span>
-      </div>
       <div class="ch-status" id="playStatus"><span><span class="ch-turn-dot"></span><span id="playStatusText">White to move</span></span><span class="num" id="playMoveNo"></span></div>
       <div class="ch-board" id="chessBoard" data-theme="classic" role="grid" aria-label="Chess board"></div>
-      <div class="ch-player" id="panelWhite">
-        <span class="ch-avatar" id="whiteAvatar"></span>
-        <span class="ch-who"><b id="whiteName">White</b><span id="whiteSub"></span></span>
-        <div class="ch-captured" id="capturedWhite" aria-label="Pieces captured by White"></div>
-        <span class="ch-clock num hidden" id="clockWhite" aria-label="White clock">10:00</span>
-      </div>
+      <div class="ch-captured" id="capturedWhite" aria-label="Pieces captured by White"></div>
+      <div class="ch-captured" id="capturedBlack" aria-label="Pieces captured by Black"></div>
       <div class="ch-moves" id="moveList"><span class="note" data-i18n="No moves yet. White starts.">No moves yet. White starts.</span></div>
       <div class="toolbar-row" style="justify-content: center;">
         <button class="btn small" id="newGameBtn" type="button" data-i18n="New game">New game</button>
@@ -795,14 +753,11 @@ setTimeout(function () { var el = document.getElementById('bootLoader'); if (el)
    ================================================================= */
 const Core = (() => {
 /* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.2.0';
 const TERMS_VERSION = '1.0';
 /* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
-const MAINTENANCE = true;
+const MAINTENANCE = false;
 const WHATS_NEW = {
-  '1.3.0': [
-    'Match timers: pick a 5, 10, 15 or 30 minute clock, or play with no clock. Each player gets a clock beside the board that ticks only on their turn, turns red under 30 seconds, and ends the game on time. Online matches use server clocks so both players see the same time.'
-  ],
   '1.2.0': [
     'Twelve detailed animal avatars with richer art, your own profile photo stored on this device, and a new Achievements view with redesigned 3D gold, silver and bronze medals.'
   ],
@@ -820,7 +775,6 @@ const WHATS_NEW = {
 };
 /* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
 const PATCH_DATES = {
-  '1.3.0': '10 Dec 2026',
   '1.2.0': '10 Dec 2026',
   '1.1.0': '10 Dec 2026',
   '1.0.0': '10 Dec 2026'
@@ -848,7 +802,7 @@ const SETTINGS_KEY = 'nes_chess_settings';
 const DEFAULT_SETTINGS = {
   theme: 'light', lang: 'en', lastSeenVersion: '',
   termsAccepted: false, termsVersion: '', termsDate: '',
-  sound: true, boardTheme: 'classic', pieceStyle: 'classic', boardStyle: 'classic', botDiff: 'easy', timeControl: 10
+  sound: true, boardTheme: 'classic', pieceStyle: 'classic', boardStyle: 'classic', botDiff: 'easy'
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 try {
@@ -887,11 +841,6 @@ const I18N_EN = {
   'Board theme': 'Board theme', 'Change theme': 'Change theme',
   'Bot': 'Bot', '2 players': '2 players', 'Easy': 'Easy', 'Medium': 'Medium', 'Hard': 'Hard',
   'White to move': 'White to move', 'Black to move': 'Black to move',
-  'Time control': 'Time control', 'No clock': 'No clock',
-  '5 min': '5 min', '10 min': '10 min', '15 min': '15 min', '30 min': '30 min',
-  'White lost on time': 'White lost on time', 'Black lost on time': 'Black lost on time',
-  'White': 'White', 'Black': 'Black',
-  'You': 'You',
   'No moves yet. White starts.': 'No moves yet. White starts.',
   'New game': 'New game', 'Undo': 'Undo', 'Flip board': 'Flip board', 'Resign': 'Resign',
   'Chess lessons': 'Chess lessons',
@@ -989,8 +938,7 @@ const I18N_EN = {
   '100 Games': '100 Games', 'Play 100 games.': 'Play 100 games.',
   'Online Victor': 'Online Victor', 'Win your first online match.': 'Win your first online match.',
   'Online Champion': 'Online Champion', 'Win 5 online matches.': 'Win 5 online matches.',
-  'Grandmaster': 'Grandmaster', 'Reach 3500 XP.': 'Reach 3500 XP.',
-  'Photo Finish': 'Photo Finish', 'Win a game with under 10 seconds left on your clock.': 'Win a game with under 10 seconds left on your clock.'
+  'Grandmaster': 'Grandmaster', 'Reach 3500 XP.': 'Reach 3500 XP.'
 };
 const I18N_MY = {
   'Real chess, black and white.': 'စစ်တုရင် အစစ်၊ အဖြူနဲ့ အမည်း။',
@@ -1019,11 +967,6 @@ const I18N_MY = {
   'Board theme': 'ဘုတ် အပြင်အဆင်', 'Change theme': 'အပြင်အဆင် ပြောင်းမယ်',
   'Bot': 'ဘော့', '2 players': 'ကစားသမား ၂ ယောက်', 'Easy': 'လွယ်တယ်', 'Medium': 'အလယ်အလတ်', 'Hard': 'ခက်တယ်',
   'White to move': 'အဖြူ ရွှေ့ရမယ်', 'Black to move': 'အမည်း ရွှေ့ရမယ်',
-  'Time control': 'အချိန်ကန့်သတ်ချက်', 'No clock': 'နာရီမရှိ',
-  '5 min': '၅ မိနစ်', '10 min': '၁၀ မိနစ်', '15 min': '၁၅ မိနစ်', '30 min': '၃၀ မိနစ်',
-  'White lost on time': 'အဖြူ အချိန်ကုန်ပြီး ရှုံးသွားတယ်', 'Black lost on time': 'အမည်း အချိန်ကုန်ပြီး ရှုံးသွားတယ်',
-  'White': 'အဖြူ', 'Black': 'အမည်း',
-  'You': 'သင်',
   'No moves yet. White starts.': 'ရွှေ့ချက် မရှိသေးဘူး။ အဖြူက စရွှေ့ပါတယ်။',
   'New game': 'ပွဲသစ်', 'Undo': 'နောက်ပြန်ယူမယ်', 'Flip board': 'ဘုတ် လှန်မယ်', 'Resign': 'အရှုံးပေးမယ်',
   'Chess lessons': 'စစ်တုရင် သင်ခန်းစာများ',
@@ -1121,8 +1064,7 @@ const I18N_MY = {
   '100 Games': '၁၀၀ ပွဲ ကစားခြင်း', 'Play 100 games.': 'ဂိမ်း ၁၀၀ ပွဲ ကစားပါ။',
   'Online Victor': 'အွန်လိုင်း နိုင်ပွဲ', 'Win your first online match.': 'ပထမဆုံး အွန်လိုင်းပွဲကို နိုင်ပါ။',
   'Online Champion': 'အွန်လိုင်း ချန်ပီယံ', 'Win 5 online matches.': 'အွန်လိုင်းပွဲ ၅ ပွဲ နိုင်ပါ။',
-  'Grandmaster': 'ဂရန်းမာစတာ', 'Reach 3500 XP.': 'XP 3500 ရအောင် လုပ်ပါ။',
-  'Photo Finish': 'နောက်ဆုံးစက္ကန့် နိုင်ပွဲ', 'Win a game with under 10 seconds left on your clock.': 'သင့်နာရီမှာ ၁၀ စက္ကန့်အောက် ကျန်နေချိန် ဂိမ်းကို နိုင်ပါ။'
+  'Grandmaster': 'ဂရန်းမာစတာ', 'Reach 3500 XP.': 'XP 3500 ရအောင် လုပ်ပါ။'
 };
 function t(s) { return (settings.lang === 'my' && I18N_MY[s]) ? I18N_MY[s] : s; }
 function applyLang(lang, skipSave) {
@@ -1825,13 +1767,12 @@ const Progress = (() => {
   ];
   let cache = null;
   function blank() {
-    return { id: 'prog_' + Account.accountId(), accountId: Account.accountId(), games: 0, wins: 0, losses: 0, draws: 0, xp: 0, lessonsDone: [], puzzleStreak: 0, puzzleLastDay: '', bestWinStreak: 0, winStreak: 0, onlineWins: 0, timeWins: 0 };
+    return { id: 'prog_' + Account.accountId(), accountId: Account.accountId(), games: 0, wins: 0, losses: 0, draws: 0, xp: 0, lessonsDone: [], puzzleStreak: 0, puzzleLastDay: '', bestWinStreak: 0, winStreak: 0, onlineWins: 0 };
   }
   async function load() {
     const rec = await Store.get('progress', 'prog_' + Account.accountId());
     cache = rec || blank();
     if (cache.onlineWins == null) cache.onlineWins = 0;
-    if (cache.timeWins == null) cache.timeWins = 0;
     if (!rec) await Store.put('progress', cache);
     return cache;
   }
@@ -1902,7 +1843,6 @@ const Achievements = (() => {
     { id: 'games-100', tier: 'gold', title: '100 Games', desc: 'Play 100 games.', target: 100, cur: p => p.games || 0 },
     { id: 'online-1', tier: 'silver', title: 'Online Victor', desc: 'Win your first online match.', target: 1, cur: p => p.onlineWins || 0 },
     { id: 'online-5', tier: 'gold', title: 'Online Champion', desc: 'Win 5 online matches.', target: 5, cur: p => p.onlineWins || 0 },
-    { id: 'photo-finish', tier: 'silver', title: 'Photo Finish', desc: 'Win a game with under 10 seconds left on your clock.', target: 1, cur: p => p.timeWins || 0 },
     { id: 'grandmaster', tier: 'gold', title: 'Grandmaster', desc: 'Reach 3500 XP.', target: 3500, cur: p => p.xp || 0 }
   ];
   function stats() {
@@ -2030,7 +1970,6 @@ const Sounds = (() => {
   }
   function win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, i * 0.11)); }
   function lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.18, 'triangle', 0.1, i * 0.13)); }
-  function tick() { tone(1250, 0.04, 'square', 0.05); }
   function select() {
     const v = voice();
     if (v === 'stone') { tone(180, 0.05, 'sine', 0.07); noise(0.03, 'lowpass', 800, 0.8, 0.05); }
@@ -2039,7 +1978,7 @@ const Sounds = (() => {
     else if (v === 'diamond') { tone(2093, 0.18, 'sine', 0.05); }
     else tone(700, 0.04, 'sine', 0.06);
   }
-  return { move: move, capture: capture, check: check, win: win, lose: lose, select: select, tick: tick, _voice: voice };
+  return { move: move, capture: capture, check: check, win: win, lose: lose, select: select, _voice: voice };
 })();
 
 /* ---------------- Chess pieces: custom inline SVG, black and white ---------------- */
@@ -2431,7 +2370,7 @@ const DailyPuzzle = (() => {
    No keys live in this file. When the app is opened somewhere without the
    server (for example GitHub Pages), the calls fail and the view says so. */
 const Online = (() => {
-  const { $, $$, esc, t, toast } = Core;
+  const { $, esc, t, toast } = Core;
   const SESSION_KEY = 'nes_chess_online';
   const POLL_MS = 2000;
   let session = null;      // { code, color, name }
@@ -2457,17 +2396,16 @@ const Online = (() => {
   function serverDown(err) {
     return !err || err.message === 'server' || err.message === 'Failed to fetch' || err.name === 'TypeError';
   }
-  async function createMatch(name, timeControl) {
-    const tc = [0, 5, 10, 15, 30].indexOf(Number(timeControl)) >= 0 ? Number(timeControl) : 10;
-    const d = await apiCall('create', { name: name, timeControl: tc });
-    session = { code: d.code, color: 'white', name: name, timeControl: d.time_control != null ? d.time_control : tc };
+  async function createMatch(name) {
+    const d = await apiCall('create', { name: name });
+    session = { code: d.code, color: 'white', name: name };
     saveSession();
     startPolling();
     return d;
   }
   async function joinMatch(code, name) {
     const d = await apiCall('join', { code: code, name: name });
-    session = { code: d.code, color: d.color, name: name, timeControl: d.time_control != null ? d.time_control : 0 };
+    session = { code: d.code, color: d.color, name: name };
     saveSession();
     lastFen = d.fen; lastStatus = d.status;
     startPolling();
@@ -2482,10 +2420,6 @@ const Online = (() => {
     const d = await apiCall('resign', { code: session.code, color: session.color });
     stopPolling();
     return d;
-  }
-  async function claimFlag() {
-    if (!session) return null;
-    return apiCall('flag', { code: session.code, color: session.color });
   }
   async function rematch() {
     if (!session) return null;
@@ -2523,10 +2457,6 @@ const Online = (() => {
         '<div><h2 style="font-size:17px;margin-bottom:4px;">' + esc(t('Create match')) + '</h2>' +
         '<p class="note" style="margin-bottom:10px;">' + esc(t('Share this code with your opponent.')) + '</p>' +
         '<div class="field"><label>' + esc(t('Your name')) + '</label><input id="onCreateName" type="text" placeholder="Henry"></div>' +
-        '<div class="field"><label>' + esc(t('Time control')) + '</label><div class="seg" id="onClockSeg" role="group" aria-label="Time control">' +
-        [[0, 'No clock'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min']].map(function (o) {
-          return '<button type="button" data-tc="' + o[0] + '" class="' + (o[0] === 10 ? 'on' : '') + '">' + esc(t(o[1])) + '</button>';
-        }).join('') + '</div></div>' +
         '<button class="btn" id="onCreateBtn" type="button">' + esc(t('Create match')) + '</button></div>' +
         '<div><h2 style="font-size:17px;margin-bottom:4px;">' + esc(t('Join match')) + '</h2>' +
         '<div class="field"><label>' + esc(t('Your name')) + '</label><input id="onJoinName" type="text" placeholder="Henry"></div>' +
@@ -2535,21 +2465,14 @@ const Online = (() => {
         '<button class="btn ghost" id="onJoinBtn" type="button">' + esc(t('Join')) + '</button></div></div>';
       $('#onCreateBtn').addEventListener('click', async () => {
         const name = ($('#onCreateName').value || '').trim() || 'Player';
-        const tcBtn = $('#onClockSeg button.on');
-        const tc = tcBtn ? Number(tcBtn.dataset.tc) : 10;
         $('#onCreateBtn').disabled = true;
         try {
-          await createMatch(name, tc);
+          await createMatch(name);
           Game.startOnline();
           Core.go('play');
         } catch (e) {
           toast(serverDown(e) ? t('Online server is not reachable right now.') : String(e.message || e));
         } finally { $('#onCreateBtn').disabled = false; }
-      });
-      $('#onClockSeg').addEventListener('click', e => {
-        const b = e.target.closest('button[data-tc]');
-        if (!b) return;
-        $$('#onClockSeg button').forEach(x => x.classList.toggle('on', x === b));
       });
       $('#onJoinBtn').addEventListener('click', async () => {
         const name = ($('#onJoinName').value || '').trim() || 'Player';
@@ -2574,7 +2497,6 @@ const Online = (() => {
       '<p class="note">' + esc(t('Share this code with your opponent.')) + '</p>' +
       '<div class="ch-code-big num">' + esc(session.code) + '</div>' +
       '<p style="margin-bottom:10px;">' + esc(session.color === 'white' ? t('You are White') : t('You are Black')) + '</p>' +
-      '<p class="note" style="margin-bottom:10px;">' + esc(t('Time control')) + ': ' + esc(session.timeControl ? t(String(session.timeControl) + ' min') : t('No clock')) + '</p>' +
       '<div class="toolbar-row"><button class="btn" id="onOpenBoardBtn" type="button">' + esc(t('Play')) + '</button>' +
       '<button class="btn ghost" id="onCopyBtn" type="button">' + esc(t('Copy code')) + '</button>' +
       '<button class="btn ghost" id="onLeaveBtn" type="button">' + esc(t('Leave match')) + '</button></div>';
@@ -2587,7 +2509,7 @@ const Online = (() => {
   }
   return {
     renderCard: renderCard, createMatch: createMatch, joinMatch: joinMatch, sendMove: sendMove,
-    resign: resign, rematch: rematch, leave: leave, getSession: getSession, claimFlag: claimFlag,
+    resign: resign, rematch: rematch, leave: leave, getSession: getSession,
     startPolling: startPolling, stopPolling: stopPolling, serverDown: serverDown, apiCall: apiCall
   };
 })();
@@ -2841,203 +2763,6 @@ const Game = (() => {
   let botThinking = false;
   let lesson = null, puzzle = null, over = false, flipped = false;
   let onlineData = null;
-  /* Match timers. Local clocks deduct continuously from stored
-     values; online clocks are rebased from server state (lastMoveAt
-     plus the server clock offset) so both devices agree, and tick
-     locally between polls. Undo never refunds time: time spent stays spent. */
-  let clock = null; // { control, wMs, bMs, lastTs, online, lastMoveAt, offset, active } or null when no clock
-  let clockTimer = null, lastTickSec = -1, flagClaimSent = false;
-  const CLOCK_CONTROLS = [0, 5, 10, 15, 30];
-  function controlLabel(c) { return c ? t(String(c) + ' min') : t('No clock'); }
-  function fmtClock(ms) {
-    const s = Math.max(0, Math.ceil(ms / 1000));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  }
-  function clockDisplay() {
-    if (!clock || !clock.control) return null;
-    if (clock.online) {
-      const elapsed = (clock.active && clock.lastMoveAt) ? Math.max(0, Date.now() + (clock.offset || 0) - clock.lastMoveAt) : 0;
-      const turn = game ? game.turn() : 'w';
-      return {
-        wMs: turn === 'w' ? clock.wMs - elapsed : clock.wMs,
-        bMs: turn === 'b' ? clock.bMs - elapsed : clock.bMs
-      };
-    }
-    return { wMs: clock.wMs, bMs: clock.bMs };
-  }
-  function renderClocks() {
-    const wEl = $('#clockWhite'), bEl = $('#clockBlack');
-    if (!wEl || !bEl) return;
-    const d = clockDisplay();
-    if (!d) { wEl.classList.add('hidden'); bEl.classList.add('hidden'); return; }
-    wEl.classList.remove('hidden'); bEl.classList.remove('hidden');
-    const turn = game ? game.turn() : 'w';
-    const active = !over && game;
-    [['w', wEl, d.wMs], ['b', bEl, d.bMs]].forEach(function (row) {
-      const col = row[0], el = row[1], ms = row[2];
-      const txt = fmtClock(ms);
-      if (el.textContent !== txt) el.textContent = txt;
-      el.classList.toggle('active', !!active && turn === col);
-      el.classList.toggle('low', ms < 30000 && ms > 0);
-      el.classList.toggle('crit', ms < 10000 && ms > 0);
-    });
-  }
-  function tickClock() {
-    if (!clock || !clock.control || over || !game) return;
-    if (clock.online) {
-      if (!clock.active) { renderClocks(); return; }
-      const d = clockDisplay();
-      const turn = game.turn();
-      const rem = turn === 'w' ? d.wMs : d.bMs;
-      if (rem <= 0) {
-        if (!flagClaimSent) {
-          flagClaimSent = true;
-          Online.claimFlag().then(dd => {
-            if (dd) { onlineData = dd; if (dd.status === 'finished') finishOnline(dd); else applyOnlineFen(dd.fen, dd); }
-          }).catch(() => { flagClaimSent = false; });
-        }
-      } else if (rem < 10000) {
-        const sec = Math.floor(rem / 1000);
-        if (sec !== lastTickSec) { lastTickSec = sec; Sounds.tick(); }
-      }
-      renderClocks();
-      return;
-    }
-    const now = Date.now();
-    const elapsed = now - (clock.lastTs || now);
-    clock.lastTs = now;
-    if (game.turn() === 'w') clock.wMs -= elapsed; else clock.bMs -= elapsed;
-    const rem = game.turn() === 'w' ? clock.wMs : clock.bMs;
-    if (rem <= 0) { flagLoss(game.turn()); return; }
-    if (rem < 10000) {
-      const sec = Math.floor(rem / 1000);
-      if (sec !== lastTickSec) { lastTickSec = sec; Sounds.tick(); }
-    }
-    renderClocks();
-  }
-  function startClockTimer() {
-    if (clockTimer) return;
-    clockTimer = setInterval(tickClock, 250);
-  }
-  function freezeClock() {
-    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-    renderClocks();
-  }
-  function stopClock() {
-    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-    clock = null; lastTickSec = -1; flagClaimSent = false;
-    renderClocks();
-  }
-  function startLocalClock() {
-    stopClock();
-    const control = CLOCK_CONTROLS.indexOf(Number(Core.settings.timeControl)) >= 0 ? Number(Core.settings.timeControl) : 10;
-    if (!control) { renderClocks(); return; }
-    clock = { control: control, wMs: control * 60000, bMs: control * 60000, lastTs: Date.now(), online: false, active: true };
-    startClockTimer();
-    renderClocks();
-  }
-  function setOnlineClock(data) {
-    const control = Number((data && data.time_control) || 0);
-    if (!control) { stopClock(); return; }
-    const c = (data && data.clock) || null;
-    const wMs = c ? c.whiteMs : control * 60000;
-    const bMs = c ? c.blackMs : control * 60000;
-    const lastMoveAt = c && c.lastMoveAt ? new Date(c.lastMoveAt).getTime() : null;
-    const offset = c && c.serverNow ? c.serverNow - Date.now() : 0;
-    const active = data.status === 'active';
-    clock = { control: control, wMs: wMs, bMs: bMs, lastTs: Date.now(), online: true, lastMoveAt: lastMoveAt, offset: offset, active: active };
-    flagClaimSent = false;
-    if (active) startClockTimer(); else freezeClock();
-    renderClocks();
-  }
-  async function maybePhotoFinish(winnerColor) {
-    if (!clock || !clock.control) return;
-    const d = clockDisplay();
-    if (!d) return;
-    const rem = winnerColor === 'w' ? d.wMs : d.bMs;
-    if (rem < 10000) {
-      const p = Progress.get();
-      p.timeWins = (p.timeWins || 0) + 1;
-      await Progress.save();
-    }
-  }
-  function flagLoss(color) {
-    if (over || !game) return;
-    const loserText = color === 'w' ? t('White lost on time') : t('Black lost on time');
-    const winner = color === 'w' ? 'b' : 'w';
-    freezeClock();
-    over = true;
-    if (game.insufficient_material()) {
-      $('#playStatusText').textContent = t('Game over') + ' · ' + t('Draw') + ' · ' + t('insufficient material');
-      if (mode === 'bot') { Progress.recordGame('draw'); Progress.addXp(10); }
-      else if (mode === 'local') { const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save(); }
-      Sounds.win();
-      Home.render();
-      return;
-    }
-    $('#playStatusText').textContent = t('Game over') + ' · ' + loserText;
-    if (mode === 'bot') {
-      const won = winner === 'w';
-      Progress.recordGame(won ? 'win' : 'loss');
-      if (won) {
-        maybePhotoFinish('w');
-        Progress.addXp(Core.settings.botDiff === 'hard' ? 100 : Core.settings.botDiff === 'medium' ? 75 : 50);
-        Sounds.win();
-      } else Sounds.lose();
-    } else if (mode === 'local') {
-      maybePhotoFinish(winner);
-      const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save();
-      Sounds.win();
-    }
-    Home.render();
-  }
-  function panelInfo(color) {
-    const acc = Account.get();
-    const rank = Progress.rankFor((Progress.get().xp || 0)).cur.name;
-    const me = acc && acc.name ? acc.name : t('Guest');
-    if (mode === 'bot') {
-      if (color === 'w') return { avatar: Account.avatarHtml(), name: me, sub: rank };
-      return { avatar: Pieces.svg('n', 'b'), name: t('Bot'), sub: t(Core.settings.botDiff === 'easy' ? 'Easy' : Core.settings.botDiff === 'medium' ? 'Medium' : 'Hard') };
-    }
-    if (mode === 'local') {
-      return color === 'w'
-        ? { avatar: Pieces.svg('k', 'w'), name: t('White'), sub: '' }
-        : { avatar: Pieces.svg('k', 'b'), name: t('Black'), sub: '' };
-    }
-    if (mode === 'online') {
-      const s = Online.getSession();
-      const mine = s && ((color === 'w' && s.color === 'white') || (color === 'b' && s.color === 'black'));
-      const nm = onlineData ? (color === 'w' ? (onlineData.white_name || t('White')) : (onlineData.black_name || t('Waiting for opponent'))) : t(color === 'w' ? 'White' : 'Black');
-      return {
-        avatar: mine ? Account.avatarHtml() : Pieces.svg('k', color),
-        name: nm,
-        sub: mine ? t('You') : ''
-      };
-    }
-    return color === 'w'
-      ? { avatar: Pieces.svg('k', 'w'), name: t('White'), sub: '' }
-      : { avatar: Pieces.svg('k', 'b'), name: t('Black'), sub: '' };
-  }
-  function renderPanels() {
-    const w = panelInfo('w'), b = panelInfo('b');
-    const wA = $('#whiteAvatar'), bA = $('#blackAvatar');
-    if (wA) wA.innerHTML = w.avatar;
-    if (bA) bA.innerHTML = b.avatar;
-    const wN = $('#whiteName'), bN = $('#blackName');
-    if (wN) wN.textContent = w.name;
-    if (bN) bN.textContent = b.name;
-    const wS = $('#whiteSub'), bS = $('#blackSub');
-    if (wS) wS.textContent = w.sub;
-    if (bS) bS.textContent = b.sub;
-    swapPanels();
-  }
-  function swapPanels() {
-    const wrap = $('#view-play .ch-board-wrap');
-    const black = $('#panelBlack'), white = $('#panelWhite'), status = $('#playStatus'), moves = $('#moveList');
-    if (!wrap || !black || !white || !status || !moves) return;
-    if (flipped) { wrap.insertBefore(white, status); wrap.insertBefore(black, moves); }
-    else { wrap.insertBefore(black, status); wrap.insertBefore(white, moves); }
-  }
   function newChess(fen) {
     if (!ENGINE_OK) return null;
     const g = new Chess();
@@ -3045,12 +2770,9 @@ const Game = (() => {
     return g;
   }
   function modeLabel() {
-    const tc = mode === 'bot' || mode === 'local' ? Number(Core.settings.timeControl || 0)
-      : mode === 'online' ? Number((onlineData && onlineData.time_control) || (Online.getSession() && Online.getSession().timeControl) || 0) : 0;
-    const suffix = tc ? ' · ' + controlLabel(tc) : '';
-    if (mode === 'bot') return t('vs Bot') + ' · ' + t(Core.settings.botDiff === 'easy' ? 'Easy' : Core.settings.botDiff === 'medium' ? 'Medium' : 'Hard') + suffix;
-    if (mode === 'local') return t('vs Friend') + suffix;
-    if (mode === 'online') return t('Online match') + suffix;
+    if (mode === 'bot') return t('vs Bot') + ' · ' + t(Core.settings.botDiff === 'easy' ? 'Easy' : Core.settings.botDiff === 'medium' ? 'Medium' : 'Hard');
+    if (mode === 'local') return t('vs Friend');
+    if (mode === 'online') return t('Online match');
     if (mode === 'lesson' && lesson) return t('Lesson') + ': ' + Lessons.titleOf(lesson.def);
     if (mode === 'puzzle') return t('Puzzle');
     return '';
@@ -3064,9 +2786,6 @@ const Game = (() => {
       : mode === 'puzzle' ? t('Find the one move that checkmates.')
       : modeLabel();
     $('#playModeRow').style.display = (mode === 'bot' || mode === 'local') ? '' : 'none';
-    $('#playClockRow').style.display = (mode === 'bot' || mode === 'local') ? '' : 'none';
-    $$('#clockSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.tc) === Number(Core.settings.timeControl || 0)));
-    renderPanels();
     $('#resignBtn').style.display = (mode === 'lesson' || mode === 'puzzle') ? 'none' : '';
     $$('#playModeSeg button').forEach(b => b.classList.toggle('on', (mode === 'bot' && b.dataset.mode === 'bot') || (mode === 'local' && b.dataset.mode === 'local')));
     $$('#botDiffSeg button').forEach(b => b.classList.toggle('on', b.dataset.diff === Core.settings.botDiff));
@@ -3075,7 +2794,6 @@ const Game = (() => {
   function startGame(fen) {
     game = newChess(fen || START_FEN);
     over = false; botThinking = false;
-    stopClock();
     if (!game) {
       $('#playStatusText').textContent = 'Chess engine could not load. Check your connection and reload.';
       return;
@@ -3086,8 +2804,6 @@ const Game = (() => {
       onMove: afterMove
     });
     setupBoard();
-    if (mode === 'bot' || mode === 'local') startLocalClock();
-    else if (mode === 'online') { if (onlineData) setOnlineClock(onlineData); }
     renderMoves(); renderCaptured(); updateStatus();
   }
   function canMoveNow() {
@@ -3134,9 +2850,6 @@ const Game = (() => {
   function applyOnlineFen(fen, data) {
     if (mode !== 'online' || !game) return;
     onlineData = data;
-    flagClaimSent = false;
-    setOnlineClock(data);
-    renderPanels();
     if (fen && fen !== game.fen()) {
       try { game.load(fen); } catch (e) {}
       if (data.moves && data.moves.length) {
@@ -3151,7 +2864,6 @@ const Game = (() => {
   }
   function finishOnline(data) {
     over = true;
-    freezeClock();
     const s = Online.getSession();
     const result = data.result || '';
     let text = result;
@@ -3159,7 +2871,7 @@ const Game = (() => {
       const won = (result.indexOf('White') === 0 && s.color === 'white') || (result.indexOf('Black') === 0 && s.color === 'black');
       text = won ? t('You win') : t('You lose');
       Progress.recordGame(won ? 'win' : 'loss');
-      if (won) { maybePhotoFinish(s.color === 'white' ? 'w' : 'b'); const p = Progress.get(); p.onlineWins = (p.onlineWins || 0) + 1; Progress.save(); Progress.addXp(100); Sounds.win(); } else Sounds.lose();
+      if (won) { const p = Progress.get(); p.onlineWins = (p.onlineWins || 0) + 1; Progress.save(); Progress.addXp(100); Sounds.win(); } else Sounds.lose();
     } else if (result.indexOf('Draw') === 0 || result === 'draw') {
       text = t('Draw');
       Progress.recordGame('draw'); Progress.addXp(25);
@@ -3168,7 +2880,7 @@ const Game = (() => {
     Home.render();
   }
   function afterMove(res) {
-    renderMoves(); renderCaptured(); updateStatus(); renderClocks();
+    renderMoves(); renderCaptured(); updateStatus();
     if (mode === 'lesson') { checkLessonStep(res); return; }
     if (mode === 'puzzle') { checkPuzzleStep(res); return; }
     if (mode === 'online') {
@@ -3270,16 +2982,14 @@ const Game = (() => {
     if (!game || over) return false;
     if (game.in_checkmate()) {
       over = true;
-      freezeClock();
       const winner = game.turn() === 'w' ? 'b' : 'w';
       const won = mode === 'bot' ? winner === 'w' : false;
       $('#playStatusText').textContent = t('Checkmate') + ' · ' + (winner === 'w' ? t('White wins') : t('Black wins'));
       if (mode === 'bot') {
         Progress.recordGame(won ? 'win' : 'loss');
-        if (won) { maybePhotoFinish('w'); Progress.addXp(Core.settings.botDiff === 'hard' ? 100 : Core.settings.botDiff === 'medium' ? 75 : 50); Sounds.win(); }
+        if (won) { Progress.addXp(Core.settings.botDiff === 'hard' ? 100 : Core.settings.botDiff === 'medium' ? 75 : 50); Sounds.win(); }
         else Sounds.lose();
       } else if (mode === 'local') {
-        maybePhotoFinish(winner);
         const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save();
         Sounds.win();
       }
@@ -3288,7 +2998,6 @@ const Game = (() => {
     }
     if (game.in_stalemate() || game.in_draw()) {
       over = true;
-      freezeClock();
       $('#playStatusText').textContent = drawReason();
       if (mode === 'bot') { Progress.recordGame('draw'); Progress.addXp(10); }
       else if (mode === 'local') { const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save(); }
@@ -3357,7 +3066,6 @@ const Game = (() => {
   }
   function undo() {
     if (!game || over) return;
-    /* Clocks keep running through an undo: time already spent stays spent. */
     if (mode === 'online') { toast(t('Not your turn.')); return; }
     if (mode === 'bot') {
       try { game.undo(); game.undo(); } catch (e) {}
@@ -3366,10 +3074,9 @@ const Game = (() => {
     }
     Board.refresh(); renderMoves(); renderCaptured(); updateStatus();
   }
-  function flip() { flipped = !flipped; Board.setFlipped(flipped); swapPanels(); }
+  function flip() { flipped = !flipped; Board.setFlipped(flipped); }
   async function resign() {
     if (!game || over) return;
-    freezeClock();
     if (mode === 'online') {
       try { await Online.resign(); } catch (e) {}
       over = true;
@@ -3409,13 +3116,6 @@ const Game = (() => {
       Core.settings.botDiff = b.dataset.diff; Core.saveSettingsNow();
       $$('#botDiffSeg button').forEach(x => x.classList.toggle('on', x === b));
     }));
-    $$('#clockSeg button').forEach(b => b.addEventListener('click', () => {
-      const tc = Number(b.dataset.tc);
-      Core.settings.timeControl = tc; Core.saveSettingsNow();
-      $$('#clockSeg button').forEach(x => x.classList.toggle('on', x === b));
-      if (mode === 'bot') startBot();
-      else if (mode === 'local') startLocal();
-    }));
     $('#newGameBtn').addEventListener('click', newGame);
     $('#undoBtn').addEventListener('click', undo);
     $('#flipBtn').addEventListener('click', flip);
@@ -3425,9 +3125,8 @@ const Game = (() => {
     init: init, startBot: startBot, startLocal: startLocal, startLesson: startLesson,
     startPuzzle: startPuzzle, startOnline: startOnline, applyOnlineFen: applyOnlineFen,
     newGame: newGame, undo: undo, flip: flip, resign: resign, refreshUI: refreshUI,
-    flagLoss: flagLoss, tickClock: tickClock, renderClocks: renderClocks, setOnlineClock: setOnlineClock,
     get mode() { return mode; }, get game() { return game; }, get over() { return over; },
-    get clock() { return clock; }, get lesson() { return lesson; }, ENGINE_OK: ENGINE_OK
+    get lesson() { return lesson; }, ENGINE_OK: ENGINE_OK
   };
 })();
 
