@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NES:Chess</title>
+<script>
+/* Apply the saved theme and language before first paint so there is no flash. */
+try { var __nfst = JSON.parse(localStorage.getItem('nes_chess_settings') || '{}'); if (__nfst.theme === 'dark') document.documentElement.classList.add('dark'); if (__nfst.lang === 'my') document.documentElement.lang = 'my'; } catch (e) {}
+</script>
+<meta name="description" content="NES:Chess: real chess in black and white. Play the bot, play a friend on one device, or play online with a shared code. Learn chess with lessons by level. All on your device.">
+<link rel="icon" type="image/png" href="logo-bw-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bw: #111111;
+  --bw-ink: #111111;
+  --bw-soft: #f2f2f2;
+  --bw-ring: rgba(17, 17, 17, 0.18);
+  --red: #dc2626;
+  --red-dark: #991b1b;
+  --red-soft: #fef2f2;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --blue: #1d4ed8;
+  --blue-soft: #dbeafe;
+  --green: #15803d;
+  --green-soft: #dcfce7;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f3f3f3;
+  --surface-3: #e8e8e8;
+  --ink: #161616;
+  --muted: #6e6e6e;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --sq-light: #f5f1e8;
+  --sq-dark: #1a1a1a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --radius-lg: 20px;
+  --radius: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --header-h: 64px;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Myanmar", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, "Noto Sans Myanmar", sans-serif;
+}
+html.dark {
+  --bw: #f5f5f5;
+  --bw-ink: #f5f5f5;
+  --bw-soft: rgba(245, 245, 245, 0.12);
+  --bw-ring: rgba(245, 245, 245, 0.25);
+  --red: #f87171;
+  --red-dark: #ef4444;
+  --red-soft: rgba(220, 38, 38, 0.2);
+  --amber: #fbbf24;
+  --amber-soft: rgba(217, 119, 6, 0.22);
+  --blue: #93c5fd;
+  --blue-soft: rgba(29, 78, 216, 0.25);
+  --green: #4ade80;
+  --green-soft: rgba(21, 128, 61, 0.25);
+  --bg: #101010;
+  --surface: #1a1a1a;
+  --surface-2: #222222;
+  --surface-3: #2e2e2e;
+  --ink: #f2f2f2;
+  --muted: #a3a3a3;
+  --line: #2b2b2b;
+  --line-strong: #3d3d3d;
+  --sq-light: #e8e4da;
+  --sq-dark: #141414;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+h1, h2, h3, .display { font-family: var(--font-head); letter-spacing: -0.01em; }
+a { color: var(--ink); }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+img, svg { display: block; }
+:focus-visible { outline: 2px solid var(--bw); outline-offset: 2px; border-radius: 4px; }
+.hidden { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+.note { color: var(--muted); font-size: 13px; }
+
+/* ---------- Loading screen ---------- */
+#bootLoader {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+#bootLoader.boot-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px; text-align: center; }
+.boot-logo { width: 84px; height: 84px; object-fit: contain; }
+.boot-name { font-family: var(--font-head); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.boot-bar { width: 200px; }
+.boot-track { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.boot-track > i { display: block; height: 100%; width: 0; background: var(--bw); border-radius: 999px; transition: width 0.3s ease; }
+
+/* ---------- Maintenance screen: stopwatch counts UP ---------- */
+.maintenance {
+  position: fixed; inset: 0; z-index: 300;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  overflow-y: auto;
+}
+.maintenance-inner { max-width: 420px; margin: auto; padding: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.maintenance-logo { width: 72px; height: 72px; object-fit: contain; }
+.maintenance-inner h1 { font-size: 24px; }
+.maintenance-inner p { color: var(--muted); }
+.maintenance-timer { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.maintenance-timer .ch-stop { font-size: 26px; letter-spacing: 0.02em; }
+.lofi { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 14px; }
+.lofi-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+.lofi-row { display: flex; align-items: center; gap: 10px; }
+.lofi-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--bw); color: var(--bg); display: grid; place-items: center; flex-shrink: 0; }
+.lofi-track { flex: 1; min-width: 0; text-align: left; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dino-game { width: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 8px; background: var(--surface); }
+.dino-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; text-align: left; }
+.dino-canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--surface-2); touch-action: manipulation; cursor: pointer; }
+.dino-hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; text-align: center; min-height: 15px; }
+
+/* ---------- Header ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  max-width: 1080px; margin: 0 auto; height: 100%;
+  padding: 0 16px; display: flex; align-items: center; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); min-width: 0; }
+.brand-tile { width: 40px; height: 40px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; }
+.brand-tile img { width: 32px; height: 32px; object-fit: contain; }
+.brand-icon { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; color: var(--bw); }
+.brand-icon svg { width: 24px; height: 24px; }
+.brand-name { font-family: var(--font-head); font-weight: 700; font-size: 18px; line-height: 1.1; display: block; }
+.brand-tag { font-size: 12px; color: var(--muted); line-height: 1.2; display: block; }
+.header-spacer { flex: 1; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--bw); color: var(--bg); }
+.icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; }
+.icon-btn.sm { width: 32px; height: 32px; border-radius: 9px; }
+.icon-btn:hover { background: var(--surface-2); }
+
+/* ---------- Page, views, nav, footer ---------- */
+.page { max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; }
+.view { display: none; }
+.view.active { display: block; }
+.view-head { margin-bottom: 16px; }
+.view-head h1 { font-size: 24px; }
+.view-head p { color: var(--muted); margin-top: 4px; }
+.section { margin-top: 20px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.section-head h2 { font-size: 18px; }
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: flex; justify-content: center;
+}
+.bottom-nav-inner { display: flex; width: 100%; max-width: 640px; }
+.bottom-nav a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 9px 2px 10px; text-decoration: none; color: var(--muted);
+  font-size: 11px; font-weight: 600;
+}
+.bottom-nav a svg { width: 22px; height: 22px; }
+.bottom-nav a.on { color: var(--bw); }
+.site-footer { max-width: 1080px; margin: 0 auto; padding: 0 16px 120px; color: var(--muted); font-size: 13px; }
+.footer-card { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.footer-card a { color: var(--muted); text-decoration: none; }
+.footer-card a:hover { color: var(--ink); }
+.footer-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
+.footer-logo img { width: 22px; height: 22px; object-fit: contain; }
+@media (max-width: 400px) {
+  .header-inner { padding: 0 10px; gap: 8px; }
+  .brand-name { font-size: 16px; }
+  .brand-tile { width: 34px; height: 34px; }
+  .brand-tile img { width: 27px; height: 27px; }
+  .brand-icon { width: 22px; height: 22px; }
+  .brand-icon svg { width: 19px; height: 19px; }
+  .seg button { padding: 4px 9px; }
+}
+
+/* ---------- Cards, buttons, forms ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.card-pad { padding: 16px 20px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--bw); color: var(--bg);
+  font-weight: 600; font-size: 14px; padding: 11px 18px; border-radius: 12px;
+  text-decoration: none; border: 1px solid var(--bw);
+}
+.btn:hover { opacity: 0.92; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.small { padding: 8px 13px; font-size: 13px; border-radius: 10px; }
+.btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.field label { font-weight: 600; font-size: 13px; }
+.field input, .field select, .field textarea {
+  border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px;
+  background: var(--surface); width: 100%;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--bw); outline-offset: 1px; border-color: var(--bw); }
+.toolbar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.kpi { padding: 16px; }
+.kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.kpi-value { font-size: 26px; font-weight: 700; font-family: var(--font-head); line-height: 1.2; }
+.kpi-sub { font-size: 12px; color: var(--muted); }
+.hero { margin-top: 16px; }
+.hero-card { padding: 22px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.hero-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hero-card h2 { font-size: 26px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.mode-card { padding: 18px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; width: 100%; }
+.mode-card h3 { font-size: 17px; }
+.mode-card p { color: var(--muted); font-size: 13px; }
+.mode-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--bw); color: var(--bg); display: grid; place-items: center; }
+.mode-ico svg { width: 22px; height: 22px; }
+@media (max-width: 640px) {
+  .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi-value { font-size: 20px; }
+  .mode-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Chess board ---------- */
+.ch-board-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ch-board {
+  width: min(100%, 480px);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border: 2px solid var(--bw);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ch-sq {
+  position: relative;
+  display: grid; place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.ch-sq.light { background: var(--sq-light); }
+.ch-sq.dark { background: var(--sq-dark); }
+.ch-sq.sel { box-shadow: inset 0 0 0 3px var(--bw); }
+.ch-sq.last { box-shadow: inset 0 0 0 3px rgba(128, 128, 128, 0.55); }
+.ch-sq.check { box-shadow: inset 0 0 0 4px var(--red); }
+.ch-sq .ch-dot {
+  position: absolute; width: 26%; height: 26%; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28); pointer-events: none;
+}
+.ch-sq .ch-ring {
+  position: absolute; inset: 6%; border-radius: 50%;
+  border: 3px solid rgba(0, 0, 0, 0.35); pointer-events: none;
+}
+.ch-sq .ch-coord {
+  position: absolute; font-size: 10px; font-weight: 700; line-height: 1;
+  color: var(--muted); pointer-events: none;
+}
+.ch-sq .ch-coord.f { left: 3px; top: 3px; }
+.ch-sq .ch-coord.r { right: 3px; bottom: 3px; }
+.ch-piece { width: 88%; height: 88%; pointer-events: none; }
+.ch-piece.w { color: #fff; }
+.ch-piece.b { color: #111; }
+html.dark .ch-piece.b { color: #000; }
+.ch-board[data-theme="slate"] { --sq-light: #e9e9e9; --sq-dark: #555555; }
+.ch-board[data-theme="marble"] { --sq-light: #ffffff; --sq-dark: #333333; }
+.ch-board[data-theme="midnight"] { --sq-light: #cfcfcf; --sq-dark: #0a0a0a; }
+.ch-status {
+  width: min(100%, 480px);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: 10px 14px; font-weight: 600;
+}
+.ch-status .ch-turn-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bw); display: inline-block; vertical-align: -1px; margin-right: 6px; }
+.ch-moves {
+  width: min(100%, 480px); max-height: 120px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: 10px 14px; font-size: 13px; line-height: 1.9; color: var(--muted);
+}
+.ch-moves b { color: var(--ink); }
+.ch-captured { width: min(100%, 480px); display: flex; flex-wrap: wrap; gap: 2px; min-height: 24px; align-items: center; }
+.ch-captured svg { width: 22px; height: 22px; }
+.ch-diff { width: min(100%, 480px); display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Lessons ---------- */
+.ch-lesson-list { display: flex; flex-direction: column; gap: 12px; }
+.ch-lesson { padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; text-align: left; width: 100%; }
+.ch-lesson .ch-lesson-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--bw); color: var(--bg); display: grid; place-items: center; flex-shrink: 0; font-family: var(--font-head); font-weight: 700; font-size: 16px; }
+.ch-lesson.done .ch-lesson-ico { background: var(--green); color: #fff; }
+.ch-lesson h3 { font-size: 16px; }
+.ch-lesson p { color: var(--muted); font-size: 13px; }
+.ch-lesson .ch-xp { margin-left: auto; flex-shrink: 0; font-weight: 700; font-size: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.ch-lesson-board { width: min(100%, 420px); margin: 0 auto; }
+
+/* ---------- Online ---------- */
+.ch-code-big {
+  font-family: var(--font-head); font-size: 34px; font-weight: 700; letter-spacing: 0.18em;
+  text-align: center; background: var(--surface-2); border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md); padding: 12px; margin: 10px 0;
+}
+.ch-online-status { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ch-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--green); animation: ch-pulse 1.6s ease-in-out infinite; }
+@keyframes ch-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .ch-pulse { animation: none; } }
+
+/* ---------- Patch Notes PATH style: a winding path, each version a milestone stop ---------- */
+.ch-path { position: relative; padding: 8px 0 8px 8px; }
+.ch-path-line { position: absolute; left: 27px; top: 20px; bottom: 20px; width: 4px; }
+.ch-path-line svg { display: block; width: 4px; height: 100%; }
+.ch-path-stop { position: relative; display: flex; gap: 16px; padding: 14px 0; }
+.ch-path-node {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: var(--surface); border: 3px solid var(--bw);
+  display: grid; place-items: center; font-family: var(--font-head); font-weight: 700; font-size: 12px;
+  position: relative; z-index: 1;
+}
+.ch-path-stop.latest .ch-path-node { background: var(--bw); color: var(--bg); }
+.ch-path-body { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.ch-path-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ch-path-ver { font-family: var(--font-head); font-weight: 700; font-size: 16px; }
+.ch-path-date { font-size: 12px; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 3px 9px; }
+.ch-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--bw); color: var(--bg); border-radius: 999px; padding: 3px 9px; }
+.ch-path-body ul { margin: 8px 0 0 2px; padding-left: 16px; }
+.ch-path-body li { margin-bottom: 4px; }
+.ch-path-body li::marker { color: var(--bw); }
+
+/* ---------- Modals, toasts, terms gate ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.5);
+  display: flex; align-items: flex-end; justify-content: center; padding: 16px;
+}
+.modal {
+  background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto; padding: 20px;
+}
+.modal h2 { font-size: 19px; margin-bottom: 8px; }
+.modal .modal-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+#toastWrap { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 150; display: flex; flex-direction: column; gap: 8px; align-items: center; width: min(92vw, 480px); pointer-events: none; }
+.toast {
+  background: var(--bw); color: var(--bg); border-radius: 999px; padding: 10px 18px;
+  font-size: 14px; font-weight: 600; box-shadow: var(--shadow-lg); text-align: center;
+}
+.terms-gate { position: fixed; inset: 0; z-index: 180; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.terms-gate .modal { max-height: 86vh; }
+.promo-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.promo-tile { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--surface); cursor: pointer; }
+.promo-tile img { width: 44px; height: 44px; object-fit: contain; }
+.promo-tile span { font-size: 11px; font-weight: 600; text-align: center; }
+.promo-tile.sel { border-color: var(--bw); box-shadow: inset 0 0 0 1px var(--bw); }
+.account-head { display: flex; gap: 12px; align-items: center; }
+.account-avatar { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 2px solid var(--line-strong); background: var(--surface-2); }
+.account-avatar svg { width: 100%; height: 100%; }
+.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.avatar-pick { border: 2px solid var(--line); border-radius: 14px; overflow: hidden; padding: 2px; background: var(--surface); }
+.avatar-pick.sel { border-color: var(--bw); }
+.avatar-pick svg { width: 100%; height: auto; }
+.support-qr { width: 180px; max-width: 100%; border-radius: var(--radius-md); border: 1px solid var(--line); }
+@media (max-width: 560px) {
+  .promo-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div id="bootLoader" aria-hidden="true">
+  <div class="boot-inner">
+    <img class="boot-logo" src="logo-bw.png" alt="">
+    <p class="boot-name">NES:Chess</p>
+    <div class="boot-bar boot-track"><i id="bootBarFill"></i></div>
+  </div>
+</div>
+<div id="maintenanceScreen" class="maintenance hidden" aria-hidden="true">
+  <div class="maintenance-inner">
+    <img class="maintenance-logo" src="logo-bw.png" alt="">
+    <h1 data-i18n="Under maintenance">Under maintenance</h1>
+    <p data-i18n="We're updating NES:Chess. We'll be back soon.">We're updating NES:Chess. We'll be back soon.</p>
+    <p class="maintenance-timer"><span data-i18n="Under maintenance for">Under maintenance for</span> <span class="ch-stop num" id="maintenanceStopwatch">00:00:00</span></p>
+    <div class="lofi" id="lofiPlayer">
+      <p class="lofi-title" data-i18n="Lofi while you wait">Lofi while you wait</p>
+      <div class="lofi-row">
+        <button type="button" class="lofi-btn" id="lofiPlayBtn" aria-label="Play lofi"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <span class="lofi-track" id="lofiTrackName">Tokyo Lofi · ZephiraMusic</span>
+        <button type="button" class="lofi-btn" id="lofiNextBtn" aria-label="Next track"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5v13l8-6.5z"/><path d="M19 5v14"/></svg></button>
+      </div>
+      <audio id="lofiAudio" preload="none"></audio>
+    </div>
+    <div class="dino-game" id="dinoGame">
+      <p class="dino-title" data-i18n="Jump game">Jump game</p>
+      <canvas id="dinoCanvas" class="dino-canvas" width="320" height="96" aria-label="Jump game"></canvas>
+      <p class="dino-hint" id="dinoHint"></p>
+    </div>
+  </div>
+</div>
+<script>
+/* Loading screen: never sticks, hides at 2.5s even if the app script fails. */
+window.__bootStart = Date.now();
+try { var __bf = document.getElementById('bootBarFill'); if (__bf) __bf.style.width = '15%'; } catch (e) {}
+setTimeout(function () { var el = document.getElementById('bootLoader'); if (el) el.classList.add('boot-done'); }, 2500);
+</script>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#home" id="brandLink">
+      <span class="brand-tile"><img src="logo-bw.png" alt="NES:Chess logo"></span>
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6 3h2v2H6zM16 3h2v2h-2zM11 2h2v3h-2zM5 7h14l-1.5 3h-11zM7 11h10l-1 3H8zM6 15h12l-1.5 3h-9zM4 19h16v2H4z"/></svg></span>
+      <span>
+        <span class="brand-name">NES:Chess</span><br>
+        <span class="brand-tag" data-i18n="Real chess, black and white.">Real chess, black and white.</span>
+      </span>
+    </a>
+    <div class="header-spacer"></div>
+    <div class="seg lang-seg" id="langSeg" role="group" aria-label="Language">
+      <button type="button" data-lang="en" class="on">EN</button>
+      <button type="button" data-lang="my">MY</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+      <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ================= HOME ================= -->
+  <section class="view" id="view-home">
+    <div class="card card-pad" id="homeAccountCard" style="margin-bottom: 16px;">
+      <div class="account-head">
+        <span class="account-avatar" id="homeAccountAvatar">?</span>
+        <div>
+          <h2 id="homeAccountName">Guest</h2>
+          <p class="note" id="homeAccountSub">Your progress is saved on this device.</p>
+        </div>
+      </div>
+      <div class="toolbar-row" style="margin-top: 12px;">
+        <a class="btn ghost small" href="#account" data-i18n="My account">My account</a>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="card hero-card">
+        <p class="hero-eyebrow" data-i18n="Your next game">Your next game</p>
+        <h2 data-i18n="Play chess, your way.">Play chess, your way.</h2>
+        <p class="note" data-i18n="Against the bot, with a friend on this device, or online with a shared code. Learn with lessons by level.">Against the bot, with a friend on this device, or online with a shared code. Learn with lessons by level.</p>
+        <div class="hero-actions">
+          <button class="btn" id="heroPlayBotBtn" type="button" data-i18n="Play the bot">Play the bot</button>
+          <a class="btn ghost" href="#online" data-i18n="Play online">Play online</a>
+          <a class="btn ghost" href="#lessons" data-i18n="Learn chess">Learn chess</a>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="card card-pad" id="dailyPuzzleCard"></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="card kpi">
+        <p class="kpi-label" data-i18n="Games played">Games played</p>
+        <p class="kpi-value num" id="kpiGames">0</p>
+        <p class="kpi-sub" id="kpiGamesSub"></p>
+      </div>
+      <div class="card kpi">
+        <p class="kpi-label" data-i18n="Games won">Games won</p>
+        <p class="kpi-value num" id="kpiWins">0</p>
+        <p class="kpi-sub" id="kpiWinsSub"></p>
+      </div>
+      <div class="card kpi">
+        <p class="kpi-label" data-i18n="Total XP">Total XP</p>
+        <p class="kpi-value num" id="kpiXp">0</p>
+        <p class="kpi-sub" id="kpiXpSub"></p>
+      </div>
+    </div>
+    <div class="section">
+      <div class="card card-pad" id="rankCard"></div>
+    </div>
+    <div class="section">
+      <div class="section-head">
+        <h2 data-i18n="Board theme">Board theme</h2>
+        <a href="#settings" data-i18n="Change theme">Change theme</a>
+      </div>
+      <div class="card card-pad" id="homeThemeCard"></div>
+    </div>
+  </section>
+
+  <!-- ================= PLAY ================= -->
+  <section class="view" id="view-play">
+    <div class="view-head">
+      <h1 id="playTitle">Play</h1>
+      <p id="playSub"></p>
+    </div>
+    <div class="ch-board-wrap">
+      <div class="ch-diff" id="playModeRow">
+        <div class="seg" id="playModeSeg" role="group" aria-label="Game mode">
+          <button type="button" data-mode="bot" class="on" data-i18n="Bot">Bot</button>
+          <button type="button" data-mode="local" data-i18n="2 players">2 players</button>
+        </div>
+        <div class="seg" id="botDiffSeg" role="group" aria-label="Bot difficulty">
+          <button type="button" data-diff="easy" class="on" data-i18n="Easy">Easy</button>
+          <button type="button" data-diff="medium" data-i18n="Medium">Medium</button>
+          <button type="button" data-diff="hard" data-i18n="Hard">Hard</button>
+        </div>
+      </div>
+      <div class="ch-status" id="playStatus"><span><span class="ch-turn-dot"></span><span id="playStatusText">White to move</span></span><span class="num" id="playMoveNo"></span></div>
+      <div class="ch-board" id="chessBoard" data-theme="classic" role="grid" aria-label="Chess board"></div>
+      <div class="ch-captured" id="capturedWhite" aria-label="Pieces captured by White"></div>
+      <div class="ch-captured" id="capturedBlack" aria-label="Pieces captured by Black"></div>
+      <div class="ch-moves" id="moveList"><span class="note" data-i18n="No moves yet. White starts.">No moves yet. White starts.</span></div>
+      <div class="toolbar-row" style="justify-content: center;">
+        <button class="btn small" id="newGameBtn" type="button" data-i18n="New game">New game</button>
+        <button class="btn ghost small" id="undoBtn" type="button" data-i18n="Undo">Undo</button>
+        <button class="btn ghost small" id="flipBtn" type="button" data-i18n="Flip board">Flip board</button>
+        <button class="btn ghost small danger" id="resignBtn" type="button" data-i18n="Resign">Resign</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LESSONS ================= -->
+  <section class="view" id="view-lessons">
+    <div class="view-head">
+      <h1 data-i18n="Chess lessons">Chess lessons</h1>
+      <p data-i18n="Learn by playing. Solve the board task to finish a lesson and earn XP.">Learn by playing. Solve the board task to finish a lesson and earn XP.</p>
+    </div>
+    <div id="lessonGroups"></div>
+  </section>
+
+  <!-- ================= ONLINE ================= -->
+  <section class="view" id="view-online">
+    <div class="view-head">
+      <h1 data-i18n="Play online">Play online</h1>
+      <p data-i18n="Create a match and share the code, or join a match with a code from a friend. Moves sync live.">Create a match and share the code, or join a match with a code from a friend. Moves sync live.</p>
+    </div>
+    <div class="card card-pad" id="onlineCard"></div>
+    <div class="section">
+      <div class="card card-pad">
+        <h2 style="font-size: 17px; margin-bottom: 6px;" data-i18n="How online play works">How online play works</h2>
+        <p class="note" data-i18n="One player creates a match and gets a 6-letter code. The other player enters the code to join as Black. The board updates for both players as moves are played. If the server is not reachable, online play is unavailable and the game stays on your device.">One player creates a match and gets a 6-letter code. The other player enters the code to join as Black. The board updates for both players as moves are played. If the server is not reachable, online play is unavailable and the game stays on your device.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ACCOUNT ================= -->
+  <section class="view" id="view-account">
+    <div class="view-head">
+      <h1 data-i18n="My account">My account</h1>
+      <p data-i18n="Your progress is saved on this device, under your account.">Your progress is saved on this device, under your account.</p>
+    </div>
+    <div class="card card-pad" id="accountCard"></div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="view" id="view-settings">
+    <div class="view-head">
+      <h1 data-i18n="Settings">Settings</h1>
+    </div>
+    <div class="card card-pad" id="settingsCard"></div>
+  </section>
+
+  <!-- ================= SUPPORT ================= -->
+  <section class="view" id="view-support">
+    <div class="view-head">
+      <h1 data-i18n="Support">Support</h1>
+      <p data-i18n="Questions, feedback, or a coffee for the creator.">Questions, feedback, or a coffee for the creator.</p>
+    </div>
+    <div class="card card-pad" id="contactCard" style="margin-bottom: 16px;"></div>
+    <div class="card card-pad" id="coffeeCard"></div>
+  </section>
+
+  <!-- ================= PATCH NOTES ================= -->
+  <section class="view" id="view-patchnotes">
+    <div class="view-head">
+      <h1 data-i18n="Patch Notes">Patch Notes</h1>
+      <p data-i18n="Every version of NES:Chess, newest first, on the path.">Every version of NES:Chess, newest first, on the path.</p>
+    </div>
+    <div class="ch-path" id="patchNotesPath"></div>
+  </section>
+
+  <!-- ================= TERMS ================= -->
+  <section class="view" id="view-terms">
+    <div class="view-head"><h1 data-i18n="Terms and Conditions">Terms and Conditions</h1></div>
+    <div class="card card-pad" id="termsBody"></div>
+  </section>
+
+  <!-- ================= COOKIES ================= -->
+  <section class="view" id="view-cookies">
+    <div class="view-head"><h1 data-i18n="Cookie Policy">Cookie Policy</h1></div>
+    <div class="card card-pad" id="cookiesBody"></div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+  <div class="bottom-nav-inner">
+    <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span data-i18n="Home">Home</span></a>
+    <a href="#play" data-nav="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-i18n="Play">Play</span></a>
+    <a href="#lessons" data-nav="lessons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span data-i18n="Lessons">Lessons</span></a>
+    <a href="#online" data-nav="online"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg><span data-i18n="Online">Online</span></a>
+    <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.83 1 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span data-i18n="Settings">Settings</span></a>
+  </div>
+</nav>
+
+<footer class="site-footer">
+  <div class="footer-card">
+    <span class="footer-logo"><img src="logo-bw.png" alt=""> NES:Chess</span>
+    <span id="footerVersion">NES:Chess v1.0.0</span>
+    <a href="#support" data-i18n="Support">Support</a>
+    <a href="#patchnotes" data-i18n="Patch Notes">Patch Notes</a>
+    <a href="#terms" data-i18n="Terms and Conditions">Terms and Conditions</a>
+    <a href="#cookies" data-i18n="Cookie Policy">Cookie Policy</a>
+    <a href="https://nes-digital-hub.vercel.app" target="_blank" rel="noopener" data-i18n="Support us at NES Digital Hub">Support us at NES Digital Hub</a>
+    <span data-i18n="Developed by HEZ Lab">Developed by HEZ Lab</span>
+    <span><a href="mailto:hezlabdev@gmail.com">hezlabdev@gmail.com</a></span>
+  </div>
+</footer>
+
+<div id="toastWrap" aria-live="polite"></div>
+
+<div id="termsGate" class="terms-gate hidden" role="dialog" aria-modal="true" aria-labelledby="termsGateTitle">
+  <div class="modal">
+    <h2 id="termsGateTitle" data-i18n="Before you play">Before you play</h2>
+    <p data-i18n="NES:Chess runs fully in your browser. Your progress stays on your device. Online matches use the NES:Chess server only to pass moves between the two players.">NES:Chess runs fully in your browser. Your progress stays on your device. Online matches use the NES:Chess server only to pass moves between the two players.</p>
+    <p style="margin-top: 8px;"><a href="#terms" id="termsGateLink" data-i18n="Read the full terms">Read the full terms</a></p>
+    <div class="modal-actions">
+      <button class="btn" id="termsAgreeBtn" type="button" data-i18n="I agree">I agree</button>
+      <button class="btn ghost" id="termsDeclineBtn" type="button" data-i18n="I do not agree">I do not agree</button>
+    </div>
+    <p class="note" id="termsDeclineNote" style="margin-top: 10px;"></p>
+  </div>
+</div>
+
+<div id="promoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h2 id="promoTitle">Promotion</h2>
+    <p class="note" data-i18n="Choose a piece. Your pawn becomes this piece.">Choose a piece. Your pawn becomes this piece.</p>
+    <div class="promo-row" id="promoRow"></div>
+    <div class="modal-actions"><button class="btn ghost" id="promoCancelBtn" type="button" data-i18n="Cancel">Cancel</button></div>
+  </div>
+</div>
+
+<div id="whatsNewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h2 id="whatsNewTitle">What's New</h2>
+    <div id="whatsNewBody"></div>
+    <div class="modal-actions"><button class="btn" id="whatsNewCloseBtn" type="button" data-i18n="Got it">Got it</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
+
+<script>
+/* =================================================================
+   NES:Chess v1.0.0 - real chess in black and white.
+   Rules engine: chess.js 0.10.3 from CDN (window.Chess).
+   Single file, no build step. Modules: Core, Store, Avatars, Account,
+   Progress, Sounds, Pieces, Board, Bot, Lessons, Online, Support, Game.
+   ================================================================= */
+const Core = (() => {
+/* Rule for future updates: add a new WHATS_NEW entry and bump APP_VERSION, the dialog appears by itself after the update. */
+const APP_VERSION = '1.0.0';
+const TERMS_VERSION = '1.0';
+/* Maintenance mode: set MAINTENANCE = true and deploy to show maintenance during an update, then deploy the new version with MAINTENANCE = false to go live. */
+const MAINTENANCE = false;
+const WHATS_NEW = {
+  '1.0.0': [
+    'NES:Chess is here: real chess with full rules, in black and white.',
+    'Play the bot at Easy, Medium or Hard, play a friend on this device, or play online with a shared code.',
+    'Learn chess with 9 lessons by level, Beginner to Advanced, each with a board task to solve.',
+    'A puzzle of the day, XP and ranks, accounts, board themes, and move sounds.',
+    'Maintenance shows a stopwatch that counts up from when the update started.',
+    'A jump game on the maintenance screen while the app updates: tap, click or press Space to jump over obstacles.'
+  ]
+};
+/* Patch Notes dates, one per version in WHATS_NEW. Newest version is listed first in the Patch Notes view. */
+const PATCH_DATES = {
+  '1.0.0': '10 Dec 2026'
+};
+
+/* ---------------- Small helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function todayISO(d) {
+  const x = d ? new Date(d) : new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n / 1048576).toFixed(2) + ' MB';
+  return (n / 1073741824).toFixed(2) + ' GB';
+}
+
+/* ---------------- Settings (one key) ---------------- */
+const SETTINGS_KEY = 'nes_chess_settings';
+const DEFAULT_SETTINGS = {
+  theme: 'light', lang: 'en', lastSeenVersion: '',
+  termsAccepted: false, termsVersion: '', termsDate: '',
+  sound: true, boardTheme: 'classic', botDiff: 'easy'
+};
+let settings = Object.assign({}, DEFAULT_SETTINGS);
+try {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (raw) settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+} catch (e) { /* keep defaults */ }
+function saveSettingsNow() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ }
+}
+
+/* ---------------- Language ---------------- */
+const I18N_EN = {
+  'Real chess, black and white.': 'Real chess, black and white.',
+  'Home': 'Home', 'Play': 'Play', 'Lessons': 'Lessons', 'Online': 'Online',
+  'Account': 'Account', 'Settings': 'Settings', 'Support': 'Support',
+  'Terms and Conditions': 'Terms and Conditions', 'Cookie Policy': 'Cookie Policy',
+  "What's New": "What's New", "What's New in": "What's New in", 'Got it': 'Got it',
+  'Patch Notes': 'Patch Notes', 'Latest': 'Latest',
+  'Every version of NES:Chess, newest first, on the path.': 'Every version of NES:Chess, newest first, on the path.',
+  'Under maintenance': 'Under maintenance',
+  "We're updating NES:Chess. We'll be back soon.": "We're updating NES:Chess. We'll be back soon.",
+  'Under maintenance for': 'Under maintenance for',
+  'Lofi while you wait': 'Lofi while you wait', 'Music unavailable right now': 'Music unavailable right now',
+  'Jump game': 'Jump game', 'Tap to play': 'Tap to play', 'Game over': 'Game over', 'Tap to play again': 'Tap to play again',
+  'Developed by HEZ Lab': 'Developed by HEZ Lab', 'Support us at NES Digital Hub': 'Support us at NES Digital Hub',
+  'Before you play': 'Before you play',
+  'NES:Chess runs fully in your browser. Your progress stays on your device. Online matches use the NES:Chess server only to pass moves between the two players.': 'NES:Chess runs fully in your browser. Your progress stays on your device. Online matches use the NES:Chess server only to pass moves between the two players.',
+  'Read the full terms': 'Read the full terms', 'I agree': 'I agree', 'I do not agree': 'I do not agree',
+  'Thanks for reading. You can review the terms any time and agree when you are ready.': 'Thanks for reading. You can review the terms any time and agree when you are ready.',
+  'Your progress is saved on this device.': 'Your progress is saved on this device.',
+  'My account': 'My account', 'Your next game': 'Your next game',
+  'Play chess, your way.': 'Play chess, your way.',
+  'Against the bot, with a friend on this device, or online with a shared code. Learn with lessons by level.': 'Against the bot, with a friend on this device, or online with a shared code. Learn with lessons by level.',
+  'Play the bot': 'Play the bot', 'Play online': 'Play online', 'Learn chess': 'Learn chess',
+  'Games played': 'Games played', 'Games won': 'Games won', 'Total XP': 'Total XP',
+  'Board theme': 'Board theme', 'Change theme': 'Change theme',
+  'Bot': 'Bot', '2 players': '2 players', 'Easy': 'Easy', 'Medium': 'Medium', 'Hard': 'Hard',
+  'White to move': 'White to move', 'Black to move': 'Black to move',
+  'No moves yet. White starts.': 'No moves yet. White starts.',
+  'New game': 'New game', 'Undo': 'Undo', 'Flip board': 'Flip board', 'Resign': 'Resign',
+  'Chess lessons': 'Chess lessons',
+  'Learn by playing. Solve the board task to finish a lesson and earn XP.': 'Learn by playing. Solve the board task to finish a lesson and earn XP.',
+  'Create a match and share the code, or join a match with a code from a friend. Moves sync live.': 'Create a match and share the code, or join a match with a code from a friend. Moves sync live.',
+  'How online play works': 'How online play works',
+  'One player creates a match and gets a 6-letter code. The other player enters the code to join as Black. The board updates for both players as moves are played. If the server is not reachable, online play is unavailable and the game stays on your device.': 'One player creates a match and gets a 6-letter code. The other player enters the code to join as Black. The board updates for both players as moves are played. If the server is not reachable, online play is unavailable and the game stays on your device.',
+  'Questions, feedback, or a coffee for the creator.': 'Questions, feedback, or a coffee for the creator.',
+  'Your progress is saved on this device, under your account.': 'Your progress is saved on this device, under your account.',
+  'Choose a piece. Your pawn becomes this piece.': 'Choose a piece. Your pawn becomes this piece.',
+  'Cancel': 'Cancel', 'Checkmate': 'Checkmate', 'Stalemate': 'Stalemate', 'Check': 'Check',
+  'Draw': 'Draw', 'White wins': 'White wins', 'Black wins': 'Black wins',
+  'You win': 'You win', 'You lose': 'You lose',
+  'Your turn': 'Your turn', "Opponent's turn": "Opponent's turn",
+  'Waiting for opponent': 'Waiting for opponent',
+  'Could not play this move.': 'Could not play this move.',
+  'Not your turn.': 'Not your turn.',
+  'Choose a piece first.': 'Choose a piece first.',
+  'Game over': 'Game over', 'Play again': 'Play again',
+  'Lesson complete': 'Lesson complete', 'Not quite, try again.': 'Not quite, try again.',
+  'Puzzle of the day': 'Puzzle of the day', 'Solve it': 'Solve it', 'Solved': 'Solved',
+  'Beginner': 'Beginner', 'Intermediate': 'Intermediate', 'Advanced': 'Advanced',
+  'Create match': 'Create match', 'Join match': 'Join match',
+  'Your name': 'Your name', 'Match code': 'Match code',
+  'Share this code with your opponent.': 'Share this code with your opponent.',
+  'Copy code': 'Copy code', 'Code copied': 'Code copied',
+  'Enter the code': 'Enter the code', 'Join': 'Join',
+  'Match not found. Check the code and try again.': 'Match not found. Check the code and try again.',
+  'Match is full.': 'Match is full.',
+  'Online server is not reachable right now.': 'Online server is not reachable right now.',
+  'You are White': 'You are White', 'You are Black': 'You are Black',
+  'Opponent resigned. You win.': 'Opponent resigned. You win.',
+  'You resigned.': 'You resigned.',
+  'Rematch': 'Rematch', 'Leave match': 'Leave match',
+  'Sound': 'Sound', 'On': 'On', 'Off': 'Off',
+  'Language': 'Language', 'Theme': 'Theme',
+  'Clear all data': 'Clear all data',
+  'This deletes your account, progress, and saved data on this device.': 'This deletes your account, progress, and saved data on this device.',
+  'All data cleared.': 'All data cleared.',
+  'Contact us': 'Contact us', 'Email us': 'Email us',
+  'Ask a question': 'Ask a question', 'Your question': 'Your question',
+  'Send': 'Send', 'Buy the creator a cup of coffee': 'Buy the creator a cup of coffee',
+  'Your coffees': 'Your coffees', 'No coffees yet.': 'No coffees yet.',
+  'Sign in': 'Sign in', 'Sign up': 'Sign up', 'Sign out': 'Sign out', 'Guest': 'Guest',
+  'Name': 'Name', 'Phone or email': 'Phone or email', 'Password': 'Password',
+  'Create account': 'Create account', 'Already have an account? Sign in': 'Already have an account? Sign in',
+  'No account yet? Sign up': 'No account yet? Sign up',
+  'That contact is already registered.': 'That contact is already registered.',
+  'No account with that contact.': 'No account with that contact.',
+  'Wrong password.': 'Wrong password.',
+  'Fill in every field.': 'Fill in every field.',
+  'Password must be at least 4 characters.': 'Password must be at least 4 characters.',
+  'Rank': 'Rank', 'Level': 'Level', 'Next rank': 'Next rank',
+  'wins': 'wins', 'games': 'games',
+  'Classic': 'Classic', 'Slate': 'Slate', 'Marble': 'Marble', 'Midnight': 'Midnight',
+  'Free': 'Free', 'Choose': 'Choose',
+  'Bot difficulty': 'Bot difficulty',
+  'The bot thinks for a moment.': 'The bot thinks for a moment.',
+  'vs Bot': 'vs Bot', 'vs Friend': 'vs Friend', 'Online match': 'Online match',
+  'Lesson': 'Lesson', 'Puzzle': 'Puzzle',
+  'Move': 'Move', 'Captured': 'Captured',
+  'Good move': 'Good move', 'Try again': 'Try again',
+  'You earned XP': 'You earned XP',
+  'Checkmate in 1': 'Checkmate in 1',
+  'Find the one move that checkmates.': 'Find the one move that checkmates.',
+  'Light': 'Light', 'Dark': 'Dark',
+  'Choose an avatar': 'Choose an avatar',
+  'Screenshot': 'Screenshot',
+  'Chess engine could not load. Check your connection and reload.': 'Chess engine could not load. Check your connection and reload.',
+  'insufficient material': 'insufficient material',
+  'threefold repetition': 'threefold repetition'
+};
+const I18N_MY = {
+  'Real chess, black and white.': 'စစ်တုရင် အစစ်၊ အဖြူနဲ့ အမည်း။',
+  'Home': 'ပင်မ', 'Play': 'ကစားမယ်', 'Lessons': 'သင်ခန်းစာများ', 'Online': 'အွန်လိုင်း',
+  'Account': 'အကောင့်', 'Settings': 'ဆက်တင်', 'Support': 'အကူအညီ',
+  'Terms and Conditions': 'စည်းမျဉ်းများနှင့် အခြေအနေများ', 'Cookie Policy': 'Cookie မူဝါဒ',
+  "What's New": 'အသစ်အဆန်းများ', "What's New in": 'အသစ်အဆန်း', 'Got it': 'ရပါပြီ',
+  'Patch Notes': 'ဗားရှင်းမှတ်တမ်းများ', 'Latest': 'အသစ်ဆုံး',
+  'Every version of NES:Chess, newest first, on the path.': 'NES:Chess ရဲ့ ဗားရှင်းတိုင်း၊ အသစ်ဆုံးက အရင်ဆုံး၊ လမ်းကြောင်းပေါ်မှာ။',
+  'Under maintenance': 'ပြုပြင်နေပါတယ်',
+  "We're updating NES:Chess. We'll be back soon.": 'NES:Chess ကို အပ်ဒိတ်လုပ်နေပါတယ်။ မကြာခင် ပြန်လာပါ့မယ်။',
+  'Under maintenance for': 'ပြုပြင်နေသည်မှာ',
+  'Lofi while you wait': 'စောင့်နေစဉ် Lofi နားထောင်ပါ', 'Music unavailable right now': 'အခု သီချင်း ဖွင့်လို့ မရသေးပါဘူး',
+  'Jump game': 'ခုန်ဂိမ်း', 'Tap to play': 'ကစားရန် နှိပ်ပါ', 'Game over': 'ဂိမ်းပြီးပါပြီ', 'Tap to play again': 'ထပ်ကစားရန် နှိပ်ပါ',
+  'Developed by HEZ Lab': 'HEZ Lab က တည်ဆောက်ထားပါတယ်', 'Support us at NES Digital Hub': 'NES Digital Hub မှာ အားပေးပါ',
+  'Before you play': 'မကစားခင်',
+  'NES:Chess runs fully in your browser. Your progress stays on your device. Online matches use the NES:Chess server only to pass moves between the two players.': 'NES:Chess က သင့် ဘရောက်ဆာထဲမှာ အပြည့်အဝ အလုပ်လုပ်ပါတယ်။ သင့်တိုးတက်မှုတွေ ဒီစက်ပေါ်မှာ ရှိနေပါတယ်။ အွန်လိုင်းပွဲတွေမှာ ဆာဗာက ကစားသမား နှစ်ယောက်ကြား ရွှေ့ချက်တွေကိုပဲ ပို့ပေးပါတယ်။',
+  'Read the full terms': 'စည်းမျဉ်းအပြည့်အစုံ ဖတ်ပါ', 'I agree': 'သဘောတူပါတယ်', 'I do not agree': 'သဘောမတူပါဘူး',
+  'Thanks for reading. You can review the terms any time and agree when you are ready.': 'ဖတ်ပေးတာ ကျေးဇူးတင်ပါတယ်။ စည်းမျဉ်းတွေကို အချိန်မရွေး ပြန်ဖတ်ပြီး အဆင်ပြေမှ သဘောတူနိုင်ပါတယ်။',
+  'Your progress is saved on this device.': 'သင့်တိုးတက်မှုတွေကို ဒီစက်ပေါ်မှာ သိမ်းထားပါတယ်။',
+  'My account': 'ကိုယ့်အကောင့်', 'Your next game': 'သင့်နောက်ပွဲ',
+  'Play chess, your way.': 'သင့်ပုံစံနဲ့ စစ်တုရင် ကစားပါ။',
+  'Against the bot, with a friend on this device, or online with a shared code. Learn with lessons by level.': 'ဘော့နဲ့ ကစားမလား၊ ဒီစက်ပေါ်မှာ သူငယ်ချင်းနဲ့ ကစားမလား၊ ကုဒ်နဲ့ အွန်လိုင်း ကစားမလား။ အဆင့်လိုက် သင်ခန်းစာတွေနဲ့ သင်ယူပါ။',
+  'Play the bot': 'ဘော့နဲ့ ကစားမယ်', 'Play online': 'အွန်လိုင်း ကစားမယ်', 'Learn chess': 'စစ်တုရင် သင်မယ်',
+  'Games played': 'ကစားခဲ့တဲ့ ပွဲတွေ', 'Games won': 'နိုင်ခဲ့တဲ့ ပွဲတွေ', 'Total XP': 'XP စုစုပေါင်း',
+  'Board theme': 'ဘုတ် အပြင်အဆင်', 'Change theme': 'အပြင်အဆင် ပြောင်းမယ်',
+  'Bot': 'ဘော့', '2 players': 'ကစားသမား ၂ ယောက်', 'Easy': 'လွယ်တယ်', 'Medium': 'အလယ်အလတ်', 'Hard': 'ခက်တယ်',
+  'White to move': 'အဖြူ ရွှေ့ရမယ်', 'Black to move': 'အမည်း ရွှေ့ရမယ်',
+  'No moves yet. White starts.': 'ရွှေ့ချက် မရှိသေးဘူး။ အဖြူက စရွှေ့ပါတယ်။',
+  'New game': 'ပွဲသစ်', 'Undo': 'နောက်ပြန်ယူမယ်', 'Flip board': 'ဘုတ် လှန်မယ်', 'Resign': 'အရှုံးပေးမယ်',
+  'Chess lessons': 'စစ်တုရင် သင်ခန်းစာများ',
+  'Learn by playing. Solve the board task to finish a lesson and earn XP.': 'ကစားရင်း သင်ယူပါ။ ဘုတ်ပေါ်က ပုစ္ဆာကို ဖြေရှင်းပြီး သင်ခန်းစာ ပြီးအောင် လုပ်ကာ XP ရယူပါ။',
+  'Create a match and share the code, or join a match with a code from a friend. Moves sync live.': 'ပွဲတစ်ပွဲ ဖန်တီးပြီး ကုဒ်ကို မျှဝေပါ၊ ဒါမှမဟုတ် သူငယ်ချင်းဆီက ကုဒ်နဲ့ ဝင်ပါ။ ရွှေ့ချက်တွေ တိုက်ရိုက် ချိတ်ဆက်နေပါတယ်။',
+  'How online play works': 'အွန်လိုင်း ကစားနည်း',
+  'One player creates a match and gets a 6-letter code. The other player enters the code to join as Black. The board updates for both players as moves are played. If the server is not reachable, online play is unavailable and the game stays on your device.': 'ကစားသမား တစ်ယောက်က ပွဲဖန်တီးပြီး စာလုံး ၆ လုံးပါ ကုဒ်တစ်ခု ရပါတယ်။ နောက်တစ်ယောက်က ကုဒ်ထည့်ပြီး အမည်းအဖြစ် ဝင်ပါတယ်။ ရွှေ့ချက်တိုင်း ဘုတ်က နှစ်ယောက်လုံးဆီမှာ ပြောင်းပါတယ်။ ဆာဗာကို မချိတ်နိုင်ရင် အွန်လိုင်း မရပါဘူး၊ ဂိမ်းက ဒီစက်ပေါ်မှာပဲ ရှိနေပါတယ်။',
+  'Questions, feedback, or a coffee for the creator.': 'မေးခွန်းတွေ၊ အကြံပြုချက်တွေ၊ ဒါမှမဟုတ် ဖန်တီးသူကို ကော်ဖီ တစ်ခွက်။',
+  'Your progress is saved on this device, under your account.': 'သင့်တိုးတက်မှုတွေကို ဒီစက်ပေါ်မှာ၊ သင့်အကောင့်အောက်မှာ သိမ်းထားပါတယ်။',
+  'Choose a piece. Your pawn becomes this piece.': 'အရုပ်တစ်ခု ရွေးပါ။ သင့် ပေါင်က ဒီအရုပ် ဖြစ်သွားပါမယ်။',
+  'Cancel': 'မလုပ်တော့ဘူး', 'Checkmate': 'ချက်(ခ်)မိတ်', 'Stalemate': 'စတေးလ်မိတ်', 'Check': 'ချက်(ခ်)',
+  'Draw': 'သရေ', 'White wins': 'အဖြူ နိုင်ပါတယ်', 'Black wins': 'အမည်း နိုင်ပါတယ်',
+  'You win': 'သင် နိုင်ပါတယ်', 'You lose': 'သင် ရှုံးပါတယ်',
+  'Your turn': 'သင့်အလှည့်', "Opponent's turn": 'ပြိုင်ဘက် အလှည့်',
+  'Waiting for opponent': 'ပြိုင်ဘက်ကို စောင့်နေပါတယ်',
+  'Could not play this move.': 'ဒီရွှေ့ကွက် ကစားလို့ မရပါဘူး။',
+  'Not your turn.': 'သင့်အလှည့် မဟုတ်ပါဘူး။',
+  'Choose a piece first.': 'အရင် အရုပ်တစ်ခု ရွေးပါ။',
+  'Game over': 'ပွဲ ပြီးပါပြီ', 'Play again': 'ထပ်ကစားမယ်',
+  'Lesson complete': 'သင်ခန်းစာ ပြီးပါပြီ', 'Not quite, try again.': 'မမှန်သေးဘူး၊ ထပ်ကြိုးစားပါ။',
+  'Puzzle of the day': 'နေ့စဉ် ပုစ္ဆာ', 'Solve it': 'ဖြေရှင်းမယ်', 'Solved': 'ဖြေရှင်းပြီးပါပြီ',
+  'Beginner': 'အစပြုသူ', 'Intermediate': 'အလယ်အလတ်', 'Advanced': 'အဆင့်မြင့်',
+  'Create match': 'ပွဲ ဖန်တီးမယ်', 'Join match': 'ပွဲ ဝင်မယ်',
+  'Your name': 'သင့်နာမည်', 'Match code': 'ပွဲကုဒ်',
+  'Share this code with your opponent.': 'ဒီကုဒ်ကို ပြိုင်ဘက်ကို မျှဝေပါ။',
+  'Copy code': 'ကုဒ် ကူးမယ်', 'Code copied': 'ကုဒ် ကူးပြီးပါပြီ',
+  'Enter the code': 'ကုဒ် ထည့်ပါ', 'Join': 'ဝင်မယ်',
+  'Match not found. Check the code and try again.': 'ပွဲကို ရှာမတွေ့ပါဘူး။ ကုဒ် စစ်ပြီး ထပ်ကြိုးစားပါ။',
+  'Match is full.': 'ပွဲ ပြည့်နေပါပြီ။',
+  'Online server is not reachable right now.': 'အခု အွန်လိုင်း ဆာဗာကို ချိတ်လို့ မရသေးပါဘူး။',
+  'You are White': 'သင်က အဖြူ', 'You are Black': 'သင်က အမည်း',
+  'Opponent resigned. You win.': 'ပြိုင်ဘက် အရှုံးပေးလိုက်ပါတယ်။ သင် နိုင်ပါတယ်။',
+  'You resigned.': 'သင် အရှုံးပေးလိုက်ပါတယ်။',
+  'Rematch': 'ထပ်ကစားမယ်', 'Leave match': 'ပွဲက ထွက်မယ်',
+  'Sound': 'အသံ', 'On': 'ဖွင့်ထားတယ်', 'Off': 'ပိတ်ထားတယ်',
+  'Language': 'ဘာသာစကား', 'Theme': 'အပြင်အဆင်',
+  'Clear all data': 'ဒေတာ အားလုံး ရှင်းမယ်',
+  'This deletes your account, progress, and saved data on this device.': 'ဒါက ဒီစက်ပေါ်က သင့်အကောင့်၊ တိုးတက်မှုနဲ့ သိမ်းထားတဲ့ ဒေတာတွေကို ဖျက်ပါမယ်။',
+  'All data cleared.': 'ဒေတာ အားလုံး ရှင်းပြီးပါပြီ။',
+  'Contact us': 'ဆက်သွယ်ရန်', 'Email us': 'အီးမေးလ် ပို့ပါ',
+  'Ask a question': 'မေးခွန်း မေးမယ်', 'Your question': 'သင့်မေးခွန်း',
+  'Send': 'ပို့မယ်', 'Buy the creator a cup of coffee': 'ဖန်တီးသူကို ကော်ဖီ တစ်ခွက် ဝယ်ပေးပါ',
+  'Your coffees': 'သင့် ကော်ဖီတွေ', 'No coffees yet.': 'ကော်ဖီ မရှိသေးပါဘူး။',
+  'Sign in': 'ဝင်မယ်', 'Sign up': 'အကောင့် ဖွင့်မယ်', 'Sign out': 'ထွက်မယ်', 'Guest': 'ဧည့်သည်',
+  'Name': 'နာမည်', 'Phone or email': 'ဖုန်း (သို့) အီးမေးလ်', 'Password': 'စကားဝှက်',
+  'Create account': 'အကောင့် ဖွင့်မယ်', 'Already have an account? Sign in': 'အကောင့် ရှိပြီးသားလား? ဝင်မယ်',
+  'No account yet? Sign up': 'အကောင့် မရှိသေးဘူးလား? ဖွင့်မယ်',
+  'That contact is already registered.': 'ဒီလိပ်စာနဲ့ အကောင့် ရှိပြီးသားပါ။',
+  'No account with that contact.': 'ဒီလိပ်စာနဲ့ အကောင့် မရှိပါဘူး။',
+  'Wrong password.': 'စကားဝှက် မှားနေပါတယ်။',
+  'Fill in every field.': 'အကွက်တိုင်း ဖြည့်ပါ။',
+  'Password must be at least 4 characters.': 'စကားဝှက်က အနည်းဆုံး ၄ လုံး ရှိရပါမယ်။',
+  'Rank': 'အဆင့်', 'Level': 'အဆင့်', 'Next rank': 'နောက် အဆင့်',
+  'wins': 'နိုင်ပွဲ', 'games': 'ပွဲ',
+  'Classic': 'ရိုးရာ', 'Slate': 'ကျောက်ပြာ', 'Marble': 'စကျင်ကျောက်', 'Midnight': 'သန်းခေါင်',
+  'Free': 'အခမဲ့', 'Choose': 'ရွေးမယ်',
+  'Bot difficulty': 'ဘော့ အခက်အခဲ',
+  'The bot thinks for a moment.': 'ဘော့က ခဏ စဉ်းစားနေပါတယ်။',
+  'vs Bot': 'ဘော့နဲ့', 'vs Friend': 'သူငယ်ချင်းနဲ့', 'Online match': 'အွန်လိုင်းပွဲ',
+  'Lesson': 'သင်ခန်းစာ', 'Puzzle': 'ပုစ္ဆာ',
+  'Move': 'ရွှေ့ကွက်', 'Captured': 'ဖမ်းမိတာ',
+  'Good move': 'ကောင်းတဲ့ ရွှေ့ကွက်', 'Try again': 'ထပ်ကြိုးစားပါ',
+  'You earned XP': 'XP ရခဲ့ပါတယ်',
+  'Checkmate in 1': 'တစ်ကွက်နဲ့ ချက်မိတ်',
+  'Find the one move that checkmates.': 'ချက်မိတ် လုပ်မယ့် တစ်ကွက်တည်းသော ရွှေ့ကွက်ကို ရှာပါ။',
+  'Light': 'အလင်း', 'Dark': 'အမှောင်',
+  'Choose an avatar': 'အရုပ် ရွေးပါ',
+  'Screenshot': 'စခရင်ရှော့',
+  'Chess engine could not load. Check your connection and reload.': 'စစ်တုရင် အင်ဂျင် ဖွင့်လို့ မရပါဘူး။ အင်တာနက် စစ်ပြီး ပြန်ဖွင့်ပါ။',
+  'insufficient material': 'ပစ္စည်း မလုံလောက်ခြင်း',
+  'threefold repetition': 'သုံးကြိမ် ထပ်ခြင်း'
+};
+function t(s) { return (settings.lang === 'my' && I18N_MY[s]) ? I18N_MY[s] : s; }
+function applyLang(lang, skipSave) {
+  settings.lang = (lang === 'my') ? 'my' : 'en';
+  document.documentElement.lang = settings.lang;
+  $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === settings.lang));
+  $$('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); el.textContent = t(k); });
+  if (!skipSave) saveSettingsNow();
+  if (typeof MaintGame !== 'undefined') MaintGame.refreshHint();
+  renderVersion();
+}
+
+/* ---------------- Toast ---------------- */
+function toast(msg) {
+  const wrap = $('#toastWrap');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+/* ---------------- Router ---------------- */
+const VIEWS = ['home', 'play', 'lessons', 'online', 'account', 'settings', 'support', 'patchnotes', 'terms', 'cookies'];
+function route() {
+  const h = (location.hash || '#home').replace('#', '').split('?')[0];
+  const v = VIEWS.indexOf(h) >= 0 ? h : 'home';
+  $$('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
+  window.scrollTo(0, 0);
+  if (v === 'home') Home.render();
+  if (v === 'lessons') Lessons.renderList();
+  if (v === 'online') Online.renderCard();
+  if (v === 'account') Account.renderCard();
+  if (v === 'settings') Settings.renderCard();
+  if (v === 'support') Support.renderCards();
+  if (v === 'patchnotes') renderPatchNotes();
+  if (v === 'terms') renderTerms();
+  if (v === 'cookies') renderCookies();
+}
+function go(v) { location.hash = '#' + v; }
+
+/* ---------------- Version, What's New, Patch Notes (path) ---------------- */
+function renderVersion() {
+  const label = 'NES:Chess v' + APP_VERSION;
+  const fv = $('#footerVersion');
+  if (fv) fv.textContent = label;
+}
+function openWhatsNew(vers) {
+  const list = (vers && vers.length ? vers : [APP_VERSION]);
+  $('#whatsNewTitle').textContent = t("What's New in") + ' v' + list[0];
+  $('#whatsNewBody').innerHTML = list.map(v =>
+    '<h3 style="margin-top:10px;">v' + esc(v) + '</h3><ul style="padding-left:18px;margin-top:4px;">' +
+    (WHATS_NEW[v] || []).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>'
+  ).join('');
+  $('#whatsNewModal').classList.remove('hidden');
+}
+function closeWhatsNew() { $('#whatsNewModal').classList.add('hidden'); }
+function maybeShowWhatsNew() {
+  if (termsNeeded()) return; // terms gate first; What's New shows after agreeing
+  if (settings.lastSeenVersion !== APP_VERSION && WHATS_NEW[APP_VERSION]) {
+    settings.lastSeenVersion = APP_VERSION; saveSettingsNow();
+    openWhatsNew([APP_VERSION]);
+  }
+}
+/* Patch Notes as a winding path: each version is a milestone stop on the
+   path, newest first, with a Latest tag on the newest stop only. */
+function renderPatchNotes() {
+  const wrap = $('#patchNotesPath');
+  if (!wrap) return;
+  const vers = Object.keys(WHATS_NEW).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  const line = '<div class="ch-path-line" aria-hidden="true"><svg viewBox="0 0 10 100" preserveAspectRatio="none" width="10" height="100%"><path d="M5 0 C 1 12, 9 25, 5 37 C 1 50, 9 62, 5 75 C 1 87, 9 95, 5 100" fill="none" stroke="var(--line-strong)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg></div>';
+  wrap.innerHTML = line + vers.map((v, i) =>
+    '<div class="ch-path-stop' + (i === 0 ? ' latest' : '') + '">' +
+    '<div class="ch-path-node">' + esc(v) + '</div>' +
+    '<div class="ch-path-body"><div class="ch-path-head">' +
+    '<span class="ch-path-ver">v' + esc(v) + '</span>' +
+    '<span class="ch-path-date">' + esc(PATCH_DATES[v] || '') + '</span>' +
+    (i === 0 ? '<span class="ch-tag">' + esc(t('Latest')) + '</span>' : '') +
+    '</div><ul>' + (WHATS_NEW[v] || []).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul></div></div>'
+  ).join('');
+}
+
+/* ---------------- Terms gate ---------------- */
+function termsNeeded() {
+  return !(settings.termsAccepted && settings.termsVersion === TERMS_VERSION);
+}
+function showTermsGate() {
+  if (!termsNeeded()) return;
+  $('#termsGate').classList.remove('hidden');
+}
+function hideTermsGate() { $('#termsGate').classList.add('hidden'); }
+
+/* ---------------- Maintenance: stopwatch counts UP ----------------
+   The start time is saved in localStorage the first time the
+   maintenance screen is seen, so the stopwatch keeps counting across
+   reloads. The page reloads every 5 minutes to check whether the
+   update is done. When the app is live again, the stored time is cleared. */
+const MAINT_START_KEY = 'nes_chess_maintenance_start';
+const MAINT_CHECK_MS = 5 * 60 * 1000;
+let _maintTimer = null;
+function maintStopwatchTick() {
+  const el = $('#maintenanceStopwatch');
+  if (!el) return;
+  let start = 0;
+  try { start = Number(localStorage.getItem(MAINT_START_KEY) || 0); } catch (e) {}
+  if (!start || isNaN(start)) {
+    start = Date.now();
+    try { localStorage.setItem(MAINT_START_KEY, String(start)); } catch (e) {}
+  }
+  const s = Math.max(0, Math.floor((Date.now() - start) / 1000));
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  el.textContent = hh + ':' + mm + ':' + ss;
+}
+function startMaintenance() {
+  const scr = $('#maintenanceScreen');
+  if (scr) scr.classList.remove('hidden');
+  maintStopwatchTick();
+  if (_maintTimer) clearInterval(_maintTimer);
+  _maintTimer = setInterval(maintStopwatchTick, 1000);
+  setTimeout(() => { try { location.reload(); } catch (e) {} }, MAINT_CHECK_MS);
+  initLofi();
+  initMaintGame();
+}
+function initMaintGame() {
+  MaintGame.init({ t, bestKey: 'nes_chess_dino_best', colorVar: '--ink', colorFallback: '#161616', mutedFallback: '#6e6e6e' });
+}
+
+function clearMaintenanceStart() {
+  try { localStorage.removeItem(MAINT_START_KEY); } catch (e) {}
+}
+
+/* ---------------- Lofi player (maintenance screen) ---------------- */
+const LOFI_TRACKS = [
+  { name: 'Tokyo Lofi · ZephiraMusic', url: 'https://cdn.pixabay.com/download/audio/2026/09/16/audio_d11dc204cf.mp3?filename=zephiramusic-tokyo-lofi-604786.mp3' },
+  { name: 'Lofi · Sub_Clair', url: 'https://cdn.pixabay.com/download/audio/2026/08/15/audio_7249b5f798.mp3?filename=sub_clair-lofi-586095.mp3' },
+  { name: 'Lofi Music · BLESKSOUND', url: 'https://cdn.pixabay.com/download/audio/2026/11/29/audio_485b046643.mp3?filename=blesksound-lofi-music-643774.mp3' }
+];
+let _lofiIdx = 0, _lofiFails = 0;
+function initLofi() {
+  const audio = $('#lofiAudio'), nameEl = $('#lofiTrackName');
+  const playBtn = $('#lofiPlayBtn'), nextBtn = $('#lofiNextBtn');
+  if (!audio || !playBtn) return;
+  const setTrack = i => {
+    _lofiIdx = i % LOFI_TRACKS.length;
+    audio.src = LOFI_TRACKS[_lofiIdx].url;
+    if (nameEl) nameEl.textContent = LOFI_TRACKS[_lofiIdx].name;
+  };
+  setTrack(0);
+  playBtn.addEventListener('click', () => {
+    if (audio.paused) audio.play().catch(() => { toast(t('Music unavailable right now')); });
+    else audio.pause();
+  });
+  nextBtn.addEventListener('click', () => { setTrack(_lofiIdx + 1); audio.play().catch(() => {}); });
+  audio.addEventListener('ended', () => { setTrack(_lofiIdx + 1); audio.play().catch(() => {}); });
+  audio.addEventListener('error', () => {
+    _lofiFails += 1;
+    if (_lofiFails < LOFI_TRACKS.length) { setTrack(_lofiIdx + 1); audio.play().catch(() => {}); }
+  });
+}
+
+/* ---------------- Theme ---------------- */
+function applyTheme(theme) {
+  settings.theme = (theme === 'dark') ? 'dark' : 'light';
+  document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+  const moon = $('#themeIconMoon'), sun = $('#themeIconSun');
+  if (moon && sun) { moon.classList.toggle('hidden', settings.theme === 'dark'); sun.classList.toggle('hidden', settings.theme !== 'dark'); }
+  saveSettingsNow();
+}
+
+return {
+  $, $$, esc, uid, todayISO, fmtBytes, t, applyLang, toast, route, go,
+  renderVersion, openWhatsNew, closeWhatsNew, maybeShowWhatsNew, renderPatchNotes,
+  termsNeeded, showTermsGate, hideTermsGate, startMaintenance, clearMaintenanceStart, initMaintGame,
+  maintStopwatchTick, applyTheme, saveSettingsNow,
+  APP_VERSION: APP_VERSION, TERMS_VERSION: TERMS_VERSION, MAINTENANCE: MAINTENANCE,
+  WHATS_NEW: WHATS_NEW, PATCH_DATES: PATCH_DATES,
+  get settings() { return settings; }
+};
+})();
+
+/* ---------------- Store: IndexedDB with localStorage fallback ---------------- */
+const Store = (() => {
+  const DB_NAME = 'nes-chess-db';
+  let _dbp = null;
+  function openDb() {
+    if (_dbp) return _dbp;
+    _dbp = new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+      const req = indexedDB.open(DB_NAME, 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('accounts')) db.createObjectStore('accounts', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('progress')) db.createObjectStore('progress', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('coffees')) db.createObjectStore('coffees', { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    });
+    return _dbp;
+  }
+  const lsKey = store => 'nes_chess_ls_' + store;
+  function lsGetAll(store) {
+    try { return JSON.parse(localStorage.getItem(lsKey(store)) || '[]'); } catch (e) { return []; }
+  }
+  function lsPut(store, value) {
+    const arr = lsGetAll(store).filter(x => x.id !== value.id);
+    arr.push(value);
+    try { localStorage.setItem(lsKey(store), JSON.stringify(arr)); } catch (e) { /* ignore */ }
+  }
+  async function get(store, key) {
+    try {
+      const db = await openDb();
+      return await new Promise((res, rej) => {
+        const rq = db.transaction(store, 'readonly').objectStore(store).get(key);
+        rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error);
+      });
+    } catch (e) { return lsGetAll(store).find(x => x.id === key) || null; }
+  }
+  async function getAll(store) {
+    try {
+      const db = await openDb();
+      return await new Promise((res, rej) => {
+        const rq = db.transaction(store, 'readonly').objectStore(store).getAll();
+        rq.onsuccess = () => res(rq.result || []); rq.onerror = () => rej(rq.error);
+      });
+    } catch (e) { return lsGetAll(store); }
+  }
+  async function put(store, value) {
+    try {
+      const db = await openDb();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(value);
+        tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error);
+      });
+    } catch (e) { lsPut(store, value); }
+  }
+  async function del(store, key) {
+    try {
+      const db = await openDb();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error);
+      });
+    } catch (e) {
+      try { localStorage.setItem(lsKey(store), JSON.stringify(lsGetAll(store).filter(x => x.id !== key))); } catch (e2) {}
+    }
+  }
+  async function clearAll() {
+    for (const s of ['accounts', 'progress', 'coffees']) {
+      try {
+        const db = await openDb();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(s, 'readwrite');
+          tx.objectStore(s).clear();
+          tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error);
+        });
+      } catch (e) {}
+      try { localStorage.removeItem(lsKey(s)); } catch (e) {}
+    }
+  }
+  return { get: get, getAll: getAll, put: put, del: del, clearAll: clearAll };
+})();
+
+/* ---------------- Avatars: 8 animal faces, same set as the other NES apps ---------------- */
+const Avatars = (() => {
+  const wrap = inner => '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' + inner + '</svg>';
+  const fox = wrap(
+    '<path d="M10 16L6 4l12 6z" fill="#e07b39"/><path d="M38 16l4-12-12 6z" fill="#e07b39"/>' +
+    '<path d="M10 15l-2-7 7 4z" fill="#f6c9a8"/><path d="M38 15l2-7-7 4z" fill="#f6c9a8"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#e07b39"/>' +
+    '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
+    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 32h4l-2 3.4z" fill="#2b2118"/>'
+  );
+  const panda = wrap(
+    '<circle cx="12" cy="11" r="6" fill="#2b2118"/><circle cx="36" cy="11" r="6" fill="#2b2118"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#fff" stroke="#e5e0f1"/>' +
+    '<ellipse cx="17" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(-15 17 25)"/>' +
+    '<ellipse cx="31" cy="25" rx="4" ry="5.5" fill="#2b2118" transform="rotate(15 31 25)"/>' +
+    '<circle cx="17.5" cy="24" r="1.8" fill="#fff"/><circle cx="30.5" cy="24" r="1.8" fill="#fff"/>' +
+    '<ellipse cx="24" cy="33" rx="3" ry="2.2" fill="#2b2118"/>' +
+    '<path d="M24 35v2.5M20.5 38.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round"/>'
+  );
+  const cat = wrap(
+    '<path d="M11 18L8 5l12 7z" fill="#8a7f9e"/><path d="M37 18l3-13-12 7z" fill="#8a7f9e"/>' +
+    '<path d="M11.5 16.5L9.8 8.5l6 4z" fill="#f6c9d8"/><path d="M36.5 16.5l1.7-8-6 4z" fill="#f6c9d8"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#8a7f9e"/>' +
+    '<circle cx="18" cy="25" r="2.2" fill="#2b2118"/><circle cx="30" cy="25" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 31h4l-2 2.6z" fill="#e58aa5"/>' +
+    '<path d="M8 27h7M9 32l6-2M33 25h7M33 30l6 2" stroke="#cfc6e6" stroke-width="1.4" stroke-linecap="round"/>'
+  );
+  const owl = wrap(
+    '<path d="M11 14L7 4l9 6z" fill="#8b5e34"/><path d="M37 14l4-10-9 6z" fill="#8b5e34"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#8b5e34"/>' +
+    '<circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/>' +
+    '<circle cx="17.5" cy="25" r="2.6" fill="#2b2118"/><circle cx="30.5" cy="25" r="2.6" fill="#2b2118"/>' +
+    '<path d="M24 29l-3.4 4h6.8z" fill="#f59e0b"/>' +
+    '<path d="M18 37c2 1.6 4 2.4 6 2.4s4-.8 6-2.4" stroke="#5b3a1a" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+  );
+  const rabbit = wrap(
+    '<ellipse cx="17" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/><ellipse cx="31" cy="11" rx="4.5" ry="10" fill="#b9b3c9"/>' +
+    '<ellipse cx="17" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/><ellipse cx="31" cy="12" rx="2" ry="6.5" fill="#f6c9d8"/>' +
+    '<circle cx="24" cy="29" r="14" fill="#cfc9dd"/>' +
+    '<circle cx="18.5" cy="27" r="2.2" fill="#2b2118"/><circle cx="29.5" cy="27" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 32h4l-2 2.6z" fill="#e58aa5"/>' +
+    '<path d="M22 35h4v3a2 2 0 0 1-4 0z" fill="#fff" stroke="#b9b3c9"/>'
+  );
+  const tiger = wrap(
+    '<path d="M11 18L8 5l12 7z" fill="#e07b39"/><path d="M37 18l3-13-12 7z" fill="#e07b39"/>' +
+    '<circle cx="24" cy="27" r="15" fill="#f59e0b"/>' +
+    '<path d="M14 18l4 1.5M34 18l-4 1.5M13 25h4M31 25h4M15 14l3 2M30 14l-3 2" stroke="#2b2118" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff"/>' +
+    '<circle cx="18" cy="26" r="2.2" fill="#2b2118"/><circle cx="30" cy="26" r="2.2" fill="#2b2118"/>' +
+    '<path d="M22 32h4l-2 3.4z" fill="#e58aa5"/>'
+  );
+  const frog = wrap(
+    '<circle cx="15" cy="13" r="6.5" fill="#22c55e"/><circle cx="33" cy="13" r="6.5" fill="#22c55e"/>' +
+    '<circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="33" cy="13" r="3" fill="#fff"/>' +
+    '<circle cx="15" cy="13" r="1.6" fill="#2b2118"/><circle cx="33" cy="13" r="1.6" fill="#2b2118"/>' +
+    '<circle cx="24" cy="28" r="15" fill="#22c55e"/>' +
+    '<circle cx="14" cy="24" r="3.5" fill="#86efac" opacity="0.7"/><circle cx="34" cy="24" r="3.5" fill="#86efac" opacity="0.7"/>' +
+    '<path d="M16 32c2.5 2.6 5.2 3.8 8 3.8s5.5-1.2 8-3.8" stroke="#14532d" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
+  );
+  const bird = wrap(
+    '<path d="M24 6c1.5-2.5 4-3.5 6-3-.5 2.5-2.5 4-5 4.5" fill="#f59e0b"/>' +
+    '<circle cx="24" cy="26" r="15" fill="#38bdf8"/>' +
+    '<path d="M15 18c2-2.5 5-4 9-4" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="18.5" cy="24" r="2.4" fill="#2b2118"/><circle cx="29.5" cy="24" r="2.4" fill="#2b2118"/>' +
+    '<path d="M24 29l-4 2.5c1.2 2 2.6 3 4 3s2.8-1 4-3z" fill="#f59e0b"/>' +
+    '<path d="M12 38c3 2 6 3 12 3s9-1 12-3" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+  );
+  const ALL = { fox: fox, panda: panda, cat: cat, owl: owl, rabbit: rabbit, tiger: tiger, frog: frog, bird: bird };
+  const KEYS = ['fox', 'panda', 'cat', 'owl', 'rabbit', 'tiger', 'frog', 'bird'];
+  function svgFor(key) { return ALL[key] || ALL.fox; }
+  return { svgFor: svgFor, KEYS: KEYS };
+})();
+
+/* ---------------- Account: on-device accounts, same system as the other NES apps ---------------- */
+const Account = (() => {
+  const { $, esc, t, uid } = Core;
+  const SESSION_KEY = 'nes_chess_session';
+  let current = null;
+  let formMode = 'signin';
+  function guestRecord() {
+    return { id: 'guest', name: '', contact: '', passHash: '', createdAt: '', avatar: 'fox', boardTheme: 'classic', themesSeen: [] };
+  }
+  function normalize(acc) {
+    if (!acc) return guestRecord();
+    if (Avatars.KEYS.indexOf(acc.avatar) < 0) acc.avatar = 'fox';
+    if (!acc.boardTheme) acc.boardTheme = 'classic';
+    if (!Array.isArray(acc.themesSeen)) acc.themesSeen = [];
+    return acc;
+  }
+  function normContact(s) { return String(s || '').trim().toLowerCase(); }
+  async function hashPassword(contact, password) {
+    const data = 'nes-chess:' + normContact(contact) + ':' + password;
+    if (window.crypto && window.crypto.subtle) {
+      const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < data.length; i++) { h1 = Math.imul(h1 ^ data.charCodeAt(i), 16777619); h2 = Math.imul(h2 ^ data.charCodeAt(i), 16777619) >>> 0; }
+    return 'fnv:' + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+  }
+  async function loadSession() {
+    let sessionId = null;
+    try { sessionId = localStorage.getItem(SESSION_KEY) || null; } catch (e) {}
+    if (sessionId) {
+      const acc = await Store.get('accounts', sessionId);
+      if (acc && acc.id !== 'guest') { current = normalize(acc); return; }
+    }
+    const guest = await Store.get('accounts', 'guest');
+    current = guest ? normalize(guest) : guestRecord();
+    if (!guest) await Store.put('accounts', current);
+  }
+  function get() { return current; }
+  function isGuest() { return !current || current.id === 'guest'; }
+  function accountId() { return current ? current.id : 'guest'; }
+  async function save() { if (current) await Store.put('accounts', current); }
+  async function setAvatar(key) {
+    if (!current || Avatars.KEYS.indexOf(key) < 0) return;
+    current.avatar = key;
+    await save();
+  }
+  async function signUp(name, contact, password) {
+    contact = normContact(contact);
+    const all = await Store.getAll('accounts');
+    if (all.some(a => a.id !== 'guest' && normContact(a.contact) === contact)) return { ok: false, error: 'exists' };
+    const rec = { id: uid(), name: name, contact: contact, passHash: await hashPassword(contact, password), createdAt: Core.todayISO(), avatar: 'fox', boardTheme: 'classic', themesSeen: [] };
+    await Store.put('accounts', rec);
+    current = rec;
+    try { localStorage.setItem(SESSION_KEY, rec.id); } catch (e) {}
+    return { ok: true };
+  }
+  async function signIn(contact, password) {
+    contact = normContact(contact);
+    const all = await Store.getAll('accounts');
+    const acc = all.find(a => a.id !== 'guest' && normContact(a.contact) === contact);
+    if (!acc) return { ok: false, error: 'notfound' };
+    if (acc.passHash !== await hashPassword(contact, password)) return { ok: false, error: 'wrongpass' };
+    current = normalize(acc);
+    try { localStorage.setItem(SESSION_KEY, acc.id); } catch (e) {}
+    return { ok: true };
+  }
+  async function signOut() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    formMode = 'signin';
+    const guestRec = await Store.get('accounts', 'guest');
+    current = guestRec ? normalize(guestRec) : guestRecord();
+    if (!guestRec) await Store.put('accounts', current);
+    return { ok: true };
+  }
+  function renderHome() {
+    const av = $('#homeAccountAvatar'), nm = $('#homeAccountName'), sub = $('#homeAccountSub');
+    if (av && nm && sub) {
+      const guest = isGuest();
+      av.innerHTML = Avatars.svgFor((current && current.avatar) || 'fox');
+      nm.textContent = guest ? t('Guest') : (current.name || t('Guest'));
+      sub.textContent = guest ? t('Your progress is saved on this device.') : (current.contact || '');
+    }
+  }
+  function renderCard() {
+    const wrap = $('#accountCard');
+    if (!wrap) return;
+    const guest = isGuest();
+    if (guest) {
+      wrap.innerHTML =
+        '<h2 style="font-size:17px;margin-bottom:4px;">' + esc(formMode === 'signup' ? t('Sign up') : t('Sign in')) + '</h2>' +
+        '<p class="note" style="margin-bottom:12px;">' + esc(t('Your progress is saved on this device, under your account.')) + '</p>' +
+        '<div class="field"><label>' + esc(t('Name')) + '</label><input id="accName" type="text" autocomplete="name"></div>' +
+        '<div class="field"><label>' + esc(t('Phone or email')) + '</label><input id="accContact" type="text" autocomplete="username"></div>' +
+        '<div class="field"><label>' + esc(t('Password')) + '</label><input id="accPass" type="password" autocomplete="current-password"></div>' +
+        '<p class="note" id="accErr" style="color:var(--red);min-height:18px;"></p>' +
+        '<div class="toolbar-row"><button class="btn" id="accSubmitBtn" type="button">' + esc(formMode === 'signup' ? t('Create account') : t('Sign in')) + '</button>' +
+        '<button class="btn ghost" id="accSwitchBtn" type="button">' + esc(formMode === 'signup' ? t('Already have an account? Sign in') : t('No account yet? Sign up')) + '</button></div>';
+      $('#accSwitchBtn').addEventListener('click', () => { formMode = formMode === 'signup' ? 'signin' : 'signup'; renderCard(); });
+      $('#accSubmitBtn').addEventListener('click', async () => {
+        const name = ($('#accName').value || '').trim();
+        const contact = ($('#accContact').value || '').trim();
+        const pass = $('#accPass').value || '';
+        const err = $('#accErr');
+        if (!name || !contact || !pass) { err.textContent = t('Fill in every field.'); return; }
+        if (pass.length < 4) { err.textContent = t('Password must be at least 4 characters.'); return; }
+        const r = formMode === 'signup' ? await signUp(name, contact, pass) : await signIn(contact, pass);
+        if (!r.ok) {
+          err.textContent = r.error === 'exists' ? t('That contact is already registered.') : r.error === 'notfound' ? t('No account with that contact.') : t('Wrong password.');
+          return;
+        }
+        renderCard(); renderHome(); Home.render();
+      });
+      return;
+    }
+    const p = Progress.get();
+    wrap.innerHTML =
+      '<div class="account-head"><span class="account-avatar">' + Avatars.svgFor(current.avatar) + '</span>' +
+      '<div><h2 style="font-size:19px;">' + esc(current.name) + '</h2><p class="note">' + esc(current.contact || '') + '</p></div></div>' +
+      '<div class="kpi-grid" style="margin-top:14px;">' +
+      '<div class="card kpi" style="box-shadow:none;"><p class="kpi-label">' + esc(t('Games played')) + '</p><p class="kpi-value num">' + (p.games || 0) + '</p></div>' +
+      '<div class="card kpi" style="box-shadow:none;"><p class="kpi-label">' + esc(t('Games won')) + '</p><p class="kpi-value num">' + (p.wins || 0) + '</p></div>' +
+      '<div class="card kpi" style="box-shadow:none;"><p class="kpi-label">' + esc(t('Total XP')) + '</p><p class="kpi-value num">' + (p.xp || 0) + '</p></div></div>' +
+      '<h3 style="margin:16px 0 8px;">' + esc(t('Choose an avatar')) + '</h3>' +
+      '<div class="avatar-grid">' + Avatars.KEYS.map(k =>
+        '<button type="button" class="avatar-pick' + (current.avatar === k ? ' sel' : '') + '" data-avatar="' + k + '" aria-label="' + esc(k) + '">' + Avatars.svgFor(k) + '</button>'
+      ).join('') + '</div>' +
+      '<div class="toolbar-row" style="margin-top:16px;"><button class="btn ghost" id="accSignOutBtn" type="button">' + esc(t('Sign out')) + '</button></div>';
+    wrap.querySelectorAll('[data-avatar]').forEach(b => b.addEventListener('click', async () => {
+      await setAvatar(b.dataset.avatar);
+      renderCard(); renderHome();
+    }));
+    $('#accSignOutBtn').addEventListener('click', async () => { await signOut(); renderCard(); renderHome(); Home.render(); });
+  }
+  return { loadSession: loadSession, get: get, isGuest: isGuest, accountId: accountId, save: save, setAvatar: setAvatar, signUp: signUp, signIn: signIn, signOut: signOut, renderHome: renderHome, renderCard: renderCard, hashPassword: hashPassword };
+})();
+
+/* ---------------- Progress: per-account XP, games, ranks ---------------- */
+const Progress = (() => {
+  const RANKS = [
+    { name: 'Beginner', min: 0 }, { name: 'Novice', min: 100 }, { name: 'Club Player', min: 250 },
+    { name: 'Skilled', min: 500 }, { name: 'Expert', min: 1000 }, { name: 'Master', min: 2000 },
+    { name: 'Grandmaster', min: 3500 }
+  ];
+  let cache = null;
+  function blank() {
+    return { id: 'prog_' + Account.accountId(), accountId: Account.accountId(), games: 0, wins: 0, losses: 0, draws: 0, xp: 0, lessonsDone: [], puzzleStreak: 0, puzzleLastDay: '', bestWinStreak: 0, winStreak: 0 };
+  }
+  async function load() {
+    const rec = await Store.get('progress', 'prog_' + Account.accountId());
+    cache = rec || blank();
+    if (!rec) await Store.put('progress', cache);
+    return cache;
+  }
+  function get() { return cache || blank(); }
+  async function save() { if (cache) await Store.put('progress', cache); }
+  async function reload() { cache = null; return load(); }
+  function rankFor(xp) {
+    let cur = RANKS[0], next = null;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (xp >= RANKS[i].min) { cur = RANKS[i]; next = RANKS[i + 1] || null; }
+    }
+    return { cur: cur, next: next };
+  }
+  async function addXp(n) { const p = get(); p.xp = (p.xp || 0) + n; await save(); return p.xp; }
+  async function recordGame(result) {
+    const p = get();
+    p.games = (p.games || 0) + 1;
+    if (result === 'win') { p.wins = (p.wins || 0) + 1; p.winStreak = (p.winStreak || 0) + 1; p.bestWinStreak = Math.max(p.bestWinStreak || 0, p.winStreak); }
+    else if (result === 'loss') { p.losses = (p.losses || 0) + 1; p.winStreak = 0; }
+    else { p.draws = (p.draws || 0) + 1; }
+    await save();
+  }
+  return { load: load, get: get, save: save, reload: reload, rankFor: rankFor, addXp: addXp, recordGame: recordGame, RANKS: RANKS };
+})();
+
+/* ---------------- Sounds: small WebAudio effects ---------------- */
+const Sounds = (() => {
+  let ctx = null;
+  function ac() {
+    if (!Core.settings.sound) return null;
+    try {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, gain, when) {
+    const c = ac(); if (!c) return;
+    try {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(gain || 0.12, c.currentTime + (when || 0));
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + (when || 0) + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(c.currentTime + (when || 0)); o.stop(c.currentTime + (when || 0) + dur + 0.02);
+    } catch (e) {}
+  }
+  function move() { tone(520, 0.07, 'triangle', 0.1); }
+  function capture() { tone(220, 0.12, 'triangle', 0.14); tone(160, 0.1, 'sine', 0.1, 0.02); }
+  function check() { tone(660, 0.09, 'square', 0.06); tone(880, 0.12, 'square', 0.06, 0.1); }
+  function win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, i * 0.11)); }
+  function lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.18, 'triangle', 0.1, i * 0.13)); }
+  function select() { tone(700, 0.04, 'sine', 0.06); }
+  return { move: move, capture: capture, check: check, win: win, lose: lose, select: select };
+})();
+
+/* ---------------- Chess pieces: custom inline SVG, black and white ---------------- */
+const Pieces = (() => {
+  const BODIES = {
+    p: '<circle cx="12" cy="6.4" r="2.9"/><path d="M12 10.2c-2.3 0-3.6 2-4 4.6h8c-.4-2.6-1.7-4.6-4-4.6z"/><rect x="7.4" y="15.2" width="9.2" height="1.7" rx="0.8"/><rect x="6.2" y="17.6" width="11.6" height="2.6" rx="1"/>',
+    r: '<path d="M6 3.5h2.6v2h2.1v-2h2.6v2h2.1v-2H18v5H6z"/><path d="M8.2 9.2h7.6l-1 8.2H9.2z"/><rect x="6.4" y="18" width="11.2" height="2.4" rx="1"/>',
+    n: '<path d="M8.2 20.4v-7.2c0-3.2 1.6-5.8 4.3-7.4l.9-1.3 1 1.9 1.9-1.1c1.4 1.2 2.2 3 2.4 5l.6 2.4-1.8.8-.3 1.8-1.4 1.2-.3 3.9z"/><circle cx="12.6" cy="9.4" r="0.9" fill="#fff" stroke="none"/><path d="M9.4 14.6c1.5-.8 3.2-.9 4.6-.3" fill="none"/>',
+    b: '<circle cx="12" cy="2.6" r="1.1"/><path d="M12 4.4c-2.6 2.8-3.8 5.2-3.8 7.4 0 2 1.6 3.4 3.8 3.4s3.8-1.4 3.8-3.4c0-2.2-1.2-4.6-3.8-7.4z"/><circle cx="12" cy="9.6" r="1" fill="#fff" stroke="none"/><rect x="8.6" y="16" width="6.8" height="1.6" rx="0.8"/><rect x="6.4" y="18.2" width="11.2" height="2.4" rx="1"/>',
+    q: '<path d="M5 7.2L6.6 3.4 9.4 6 12 2.4 14.6 6l2.8-2.6L19 7.2z"/><rect x="5.4" y="7.8" width="13.2" height="2" rx="0.8"/><path d="M7.6 10.6h8.8l-1.2 6.4H8.8z"/><rect x="6.2" y="17.8" width="11.6" height="2.4" rx="1"/>',
+    k: '<rect x="11.1" y="1.4" width="1.8" height="4.4" rx="0.6"/><rect x="9.7" y="2.6" width="4.6" height="1.8" rx="0.6"/><path d="M6 9.4l1.2-3.4 2.4 2L12 5.4 14.4 8l2.4-2L18 9.4z"/><rect x="6.2" y="10" width="11.6" height="1.9" rx="0.8"/><path d="M8.2 12.6h7.6l-1 5.4H9.2z"/><rect x="6.4" y="18.6" width="11.2" height="2.2" rx="1"/>'
+  };
+  function svg(type, color) {
+    const t = BODIES[type] || BODIES.p;
+    const fill = color === 'w' ? '#ffffff' : '#111111';
+    const stroke = color === 'w' ? '#111111' : '#e8e8e8';
+    return '<svg class="ch-piece ' + color + '" viewBox="0 0 24 24" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + t + '</svg>';
+  }
+  return { svg: svg };
+})();
+
+/* ---------------- Board: renders one board, click-to-move, promotion picker ---------------- */
+const Board = (() => {
+  const FILES = 'abcdefgh';
+  let el = null, game = null, flipped = false, selected = null, legalTargets = [];
+  let lastMove = null, onMove = null, canMove = null, onSelect = null;
+  function sqName(f, r) { return FILES[f] + (r + 1); }
+  function isDark(f, r) { return (f + r) % 2 === 0; }
+  function render() {
+    if (!el || !game) return;
+    const board = game.board();
+    const theme = (Account.get() && Account.get().boardTheme) || Core.settings.boardTheme || 'classic';
+    el.setAttribute('data-theme', theme);
+    el.innerHTML = '';
+    const rows = flipped ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+    const cols = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+    rows.forEach(r => {
+      cols.forEach(f => {
+        const sq = sqName(f, r);
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'ch-sq ' + (isDark(f, r) ? 'dark' : 'light');
+        cell.dataset.sq = sq;
+        cell.setAttribute('aria-label', sq);
+        const piece = board[7 - r][f];
+        if (piece) cell.innerHTML = Pieces.svg(piece.type, piece.color);
+        if (selected === sq) cell.classList.add('sel');
+        if (lastMove && (lastMove.from === sq || lastMove.to === sq)) cell.classList.add('last');
+        if (game.in_check()) {
+          const ksq = findKing(game.turn());
+          if (ksq === sq) cell.classList.add('check');
+        }
+        const tgt = legalTargets.find(m => m.to === sq);
+        if (tgt) {
+          const cap = document.createElement('span');
+          cap.className = piece ? 'ch-ring' : 'ch-dot';
+          cell.appendChild(cap);
+        }
+        if (f === (flipped ? 7 : 0)) {
+          const c = document.createElement('span');
+          c.className = 'ch-coord r'; c.textContent = String(r + 1);
+          cell.appendChild(c);
+        }
+        if (r === (flipped ? 7 : 0)) {
+          const c = document.createElement('span');
+          c.className = 'ch-coord f'; c.textContent = FILES[f];
+          cell.appendChild(c);
+        }
+        cell.addEventListener('click', () => onSquare(sq));
+        el.appendChild(cell);
+      });
+    });
+  }
+  function findKing(color) {
+    const b = game.board();
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const p = b[r][f];
+      if (p && p.type === 'k' && p.color === color) return FILES[f] + (8 - r);
+    }
+    return null;
+  }
+  function legalFrom(sq) {
+    try { return game.moves({ square: sq, verbose: true }) || []; } catch (e) { return []; }
+  }
+  function onSquare(sq) {
+    if (!game || !canMove || !canMove()) return;
+    const piece = game.get(sq);
+    if (selected) {
+      const mv = legalTargets.find(m => m.to === sq);
+      if (mv) { doMove(selected, sq, mv); return; }
+      if (piece && piece.color === game.turn()) { select(sq); return; }
+      selected = null; legalTargets = []; render(); return;
+    }
+    if (piece && piece.color === game.turn()) select(sq);
+  }
+  function select(sq) {
+    selected = sq;
+    legalTargets = legalFrom(sq);
+    Sounds.select();
+    render();
+    if (onSelect) onSelect(sq, legalTargets);
+  }
+  function clearSelection() { selected = null; legalTargets = []; }
+  function needsPromotion(from, to) {
+    const p = game.get(from);
+    return p && p.type === 'p' && ((p.color === 'w' && to[1] === '8') || (p.color === 'b' && to[1] === '1'));
+  }
+  function doMove(from, to, known) {
+    const moves = known ? [known] : legalFrom(from).filter(m => m.to === to);
+    if (!moves.length) { toast0(); return false; }
+    if (needsPromotion(from, to)) {
+      askPromotion(choice => {
+        if (!choice) { clearSelection(); render(); return; }
+        applyMove({ from: from, to: to, promotion: choice });
+      });
+      return true;
+    }
+    applyMove({ from: from, to: to });
+    return true;
+  }
+  function toast0() { Core.toast(Core.t('Could not play this move.')); }
+  function applyMove(m) {
+    let res = null;
+    try { res = game.move(m); } catch (e) { res = null; }
+    if (!res) { toast0(); return false; }
+    lastMove = { from: res.from, to: res.to };
+    clearSelection();
+    render();
+    if (res.captured) Sounds.capture();
+    else if (game.in_check()) Sounds.check();
+    else Sounds.move();
+    if (onMove) onMove(res);
+    return true;
+  }
+  /* Promotion picker modal. Calls back with 'q' | 'r' | 'b' | 'n' or null. */
+  let promoCb = null;
+  function askPromotion(cb) {
+    promoCb = cb;
+    const row = $('#promoRow');
+    const color = game.turn();
+    row.innerHTML = ['q', 'r', 'b', 'n'].map(p =>
+      '<button type="button" class="promo-tile" data-promo="' + p + '">' + Pieces.svg(p, color) + '<span>' + ({ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' })[p] + '</span></button>'
+    ).join('');
+    row.querySelectorAll('[data-promo]').forEach(b => b.addEventListener('click', () => {
+      $('#promoModal').classList.add('hidden');
+      const f = promoCb; promoCb = null;
+      if (f) f(b.dataset.promo);
+    }));
+    $('#promoModal').classList.remove('hidden');
+  }
+  function init(boardEl, chessGame, opts) {
+    el = boardEl; game = chessGame;
+    onMove = (opts && opts.onMove) || null;
+    canMove = (opts && opts.canMove) || null;
+    onSelect = (opts && opts.onSelect) || null;
+    flipped = !!(opts && opts.flipped);
+    lastMove = null; clearSelection();
+    render();
+  }
+  function setGame(g) { game = g; lastMove = null; clearSelection(); render(); }
+  function setFlipped(f) { flipped = !!f; render(); }
+  function setLastMove(m) { lastMove = m; render(); }
+  function refresh() { render(); }
+  function getSelected() { return selected; }
+  return { init: init, setGame: setGame, setFlipped: setFlipped, setLastMove: setLastMove, refresh: refresh, getSelected: getSelected, applyMove: applyMove, clearSelection: clearSelection, findKing: findKing };
+})();
+
+/* ---------------- Bot: negamax with alpha-beta, 3 difficulties ---------------- */
+const Bot = (() => {
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  function evaluate(game) {
+    let score = 0;
+    const b = game.board();
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const p = b[r][f];
+      if (!p) continue;
+      let v = VAL[p.type] || 0;
+      if (p.type === 'p') v += p.color === 'w' ? (6 - r) * 8 : (r - 1) * 8;
+      if (p.type === 'n' || p.type === 'b') {
+        const cf = Math.min(f, 7 - f), cr = Math.min(r, 7 - r);
+        v += (cf + cr) * 4;
+      }
+      if (p.type === 'k' && game.moves().length < 14) {
+        const cf = Math.abs(3.5 - f), cr = Math.abs(3.5 - r);
+        v += (7 - cf - cr) * 6;
+      }
+      score += p.color === 'w' ? v : -v;
+    }
+    score += (game.moves().length) * 1;
+    return game.turn() === 'w' ? score : -score;
+  }
+  function orderMoves(moves) {
+    return moves.slice().sort((a, b) => ((b.captured ? VAL[b.captured] : 0) - (a.captured ? VAL[a.captured] : 0)));
+  }
+  function search(game, depth, alpha, beta) {
+    if (depth === 0) return evaluate(game);
+    const moves = orderMoves(game.moves({ verbose: true }));
+    if (!moves.length) {
+      if (game.in_check()) return -100000 - depth;
+      return 0;
+    }
+    let best = -Infinity;
+    for (const m of moves) {
+      game.move(m);
+      const s = -search(game, depth - 1, -beta, -alpha);
+      game.undo();
+      if (s > best) best = s;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  function bestMove(game, difficulty) {
+    const moves = game.moves({ verbose: true });
+    if (!moves.length) return null;
+    if (difficulty === 'easy' && Math.random() < 0.55) {
+      return moves[Math.floor(Math.random() * moves.length)];
+    }
+    const depth = difficulty === 'hard' ? 3 : difficulty === 'medium' ? 2 : 1;
+    let best = null, bestScore = -Infinity;
+    const ordered = orderMoves(moves);
+    for (const m of ordered) {
+      game.move(m);
+      const s = -search(game, depth - 1, -Infinity, Infinity);
+      game.undo();
+      const jitter = Math.random() * 12;
+      if (s + jitter > bestScore) { bestScore = s + jitter; best = m; }
+    }
+    return best || moves[0];
+  }
+  return { bestMove: bestMove, evaluate: evaluate };
+})();
+
+/* ---------------- Lessons: 9 lessons, 3 per level, each with a board task ---------------- */
+const LESSONS = [
+  { id: 'pawn', level: 'Beginner', title: 'How the pawn moves', titleMy: 'ပေါင် ရွှေ့နည်း',
+    text: 'Pawns move one square forward, and two squares from their starting square. They capture one square diagonally forward. Move the pawn two squares.',
+    textMy: 'ပေါင်တွေက ရှေ့ကို တစ်ကွက် ရွှေ့ပါတယ်၊ စတင်တဲ့ အကွက်ကနေ နှစ်ကွက် ရွှေ့နိုင်ပါတယ်။ ဖမ်းတာက ရှေ့ထောင့်ဖြတ်တစ်ကွက် ဖမ်းပါတယ်။ ပေါင်ကို နှစ်ကွက် ရွှေ့ပါ။',
+    fen: '8/8/8/8/8/8/4P3/8 w - - 0 1', steps: [{ move: 'e2e4' }], xp: 30 },
+  { id: 'knight', level: 'Beginner', title: 'How the knight moves', titleMy: 'မြင်း ရွှေ့နည်း',
+    text: 'Knights move in an L: two squares in one direction, then one square to the side. Knights jump over other pieces. Move the knight to f3.',
+    textMy: 'မြင်းတွေက L ပုံစံ ရွှေ့ပါတယ်။ တစ်ဖက်ကို နှစ်ကွက်၊ ပြီးတော့ ဘေးကို တစ်ကွက်။ မြင်းတွေက တခြား အရုပ်တွေကို ကျော်သွားနိုင်ပါတယ်။ မြင်းကို f3 ကို ရွှေ့ပါ။',
+    fen: '8/8/8/8/8/8/8/6N1 w - - 0 1', steps: [{ move: 'g1f3' }], xp: 30 },
+  { id: 'mate1q', level: 'Beginner', title: 'Checkmate in 1: queen', titleMy: 'တစ်ကွက်နဲ့ ချက်(ခ်)မိတ်: ဘုရင်မ',
+    text: 'Checkmate ends the game: the king is in check and has no escape. Find the queen move that checkmates the black king.',
+    textMy: 'ချက်(ခ်)မိတ်ဆိုတာ ဂိမ်း ပြီးသွားတာပါ။ ဘုရင်က ချက်(ခ်)ထိနေပြီး ပြေးစရာ မရှိတော့ပါဘူး။ အမည်း ဘုရင်ကို ချက်(ခ်)မိတ်လုပ်မယ့် ဘုရင်မ ရွှေ့ကွက်ကို ရှာပါ။',
+    fen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1', steps: [{ move: 'f7g7' }], xp: 30 },
+  { id: 'fork', level: 'Intermediate', title: 'The fork', titleMy: 'ခွ (ဖောက်)',
+    text: 'A fork attacks two pieces at once with one move. The knight is the best forker. Fork the black king and rook with your knight.',
+    textMy: 'ခွ ဆိုတာ တစ်ကွက်တည်းနဲ့ အရုပ် နှစ်ခု တစ်ပြိုင်နက် တိုက်ခိုက်တာပါ။ မြင်းက ခွ အတွက် အကောင်းဆုံးပါ။ သင့် မြင်းနဲ့ အမည်း ဘုရင်နဲ့ ရထား နှစ်ခုလုံးကို ခွလိုက်ပါ။',
+    fen: 'r3k2r/8/4N3/8/8/8/8/6K1 w - - 0 1', steps: [{ move: 'e6c7' }], xp: 30 },
+  { id: 'pin', level: 'Intermediate', title: 'The pin', titleMy: 'ပင် (ဆို့ထားခြင်း)',
+    text: 'A pinned piece cannot move, because moving it would expose its king. The black knight is pinned to its king by your rook. Win the knight.',
+    textMy: 'ပင်မိတဲ့ အရုပ်က ရွှေ့လို့ မရပါဘူး၊ ရွှေ့လိုက်ရင် သူ့ဘုရင် ပေါ်သွားလို့ပါ။ အမည်း မြင်းက သင့် ရထားကြောင့် သူ့ဘုရင်နဲ့ ပင်မိနေပါတယ်။ မြင်းကို ယူလိုက်ပါ။',
+    fen: '4k3/8/4n3/5P2/8/8/8/8/4K2R w - - 0 1', steps: [{ move: 'f5e6' }], xp: 30 },
+  { id: 'mate2', level: 'Intermediate', title: 'Checkmate in 2', titleMy: 'နှစ်ကွက်နဲ့ ချက်(ခ်)မိတ်',
+    text: 'Sometimes the mate takes two moves: a forcing check first, then the mate. Play the queen check, and when the king runs, mate on the back rank.',
+    textMy: 'တခါတလေ မိတ်လုပ်ဖို့ နှစ်ကွက် လိုပါတယ်။ အရင် ချက်(ခ်)ပေးပြီး၊ ပြီးတော့ မိတ်လုပ်ပါ။ ဘုရင်မနဲ့ ချက်(ခ်)ပေးပါ၊ ဘုရင် ပြေးသွားရင် နောက်တန်းမှာ မိတ်လုပ်ပါ။',
+    fen: '6kr/6pp/8/8/8/8/8/R3Q1K1 w - - 0 1', steps: [{ move: 'e1e6', reply: 'g8f8' }, { move: 'a1a8' }], xp: 30 },
+  { id: 'smothered', level: 'Advanced', title: 'Smothered mate', titleMy: 'ပိတ်မိနေတဲ့ မိတ်',
+    text: 'A smothered mate happens when the king is boxed in by its own pieces. The black king cannot run. Deliver mate with the knight.',
+    textMy: 'ပိတ်မိနေတဲ့ မိတ်ဆိုတာ ဘုရင်က သူ့အရုပ်တွေကြောင့် ပြေးစရာ မရှိတော့တာပါ။ အမည်း ဘုရင် ပြေးလို့ မရပါဘူး။ မြင်းနဲ့ မိတ်လုပ်လိုက်ပါ။',
+    fen: '6rk/5ppp/3N4/8/8/8/8/7K w - - 0 1', steps: [{ move: 'd6f7' }], xp: 30 },
+  { id: 'backrank', level: 'Advanced', title: 'Back-rank mate', titleMy: 'နောက်တန်း မိတ်',
+    text: 'A king trapped on its back rank by its own pawns is mated by a rook or queen on that rank. Mate on the back rank.',
+    textMy: 'ဘုရင်က သူ့ပေါင်တွေကြောင့် နောက်တန်းမှာ ပိတ်မိနေရင် ရထား (သို့) ဘုရင်မက အဲဒီတန်းမှာ မိတ်လုပ်နိုင်ပါတယ်။ နောက်တန်းမှာ မိတ်လုပ်ပါ။',
+    fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', steps: [{ move: 'a1a8' }], xp: 30 },
+  { id: 'italian', level: 'Advanced', title: 'Openings: the Italian Game', titleMy: 'အဖွင့်: အီတလီ ဂိမ်း',
+    text: 'Good openings control the centre and develop pieces: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5. Play the first three moves of the Italian Game.',
+    textMy: 'ကောင်းတဲ့ အဖွင့်က အလယ်ကို ထိန်းပြီး အရုပ်တွေ ထုတ်ပါတယ်။ 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5။ အီတလီ ဂိမ်းရဲ့ ပထမ သုံးကွက် ကစားပါ။',
+    fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    steps: [{ move: 'e2e4', reply: 'e7e5' }, { move: 'g1f3', reply: 'b8c6' }, { move: 'f1c4', reply: 'f8c5' }], xp: 30 }
+];
+const Lessons = (() => {
+  const { $, $$, esc, t } = Core;
+  function titleOf(l) { return Core.settings.lang === 'my' ? l.titleMy : l.title; }
+  function textOf(l) { return Core.settings.lang === 'my' ? l.textMy : l.text; }
+  function isDone(id) { return (Progress.get().lessonsDone || []).indexOf(id) >= 0; }
+  function renderList() {
+    const wrap = $('#lessonGroups');
+    if (!wrap) return;
+    const levels = ['Beginner', 'Intermediate', 'Advanced'];
+    wrap.innerHTML = levels.map(lv => {
+      const list = LESSONS.filter(l => l.level === lv);
+      const done = list.filter(l => isDone(l.id)).length;
+      return '<div class="section"><div class="section-head"><h2>' + esc(t(lv)) + '</h2><span class="note">' + done + ' / ' + list.length + '</span></div>' +
+        '<div class="ch-lesson-list">' + list.map(l => {
+          const d = isDone(l.id);
+          return '<button type="button" class="card ch-lesson' + (d ? ' done' : '') + '" data-lesson="' + l.id + '">' +
+            '<span class="ch-lesson-ico">' + (d ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>' : esc(l.title[0])) + '</span>' +
+            '<span><h3>' + esc(titleOf(l)) + '</h3><p>' + esc(textOf(l)) + '</p></span>' +
+            '<span class="ch-xp">+' + l.xp + ' XP</span></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => {
+      Game.startLesson(b.dataset.lesson);
+      Core.go('play');
+    }));
+  }
+  return { renderList: renderList, titleOf: titleOf, textOf: textOf, isDone: isDone, ALL: LESSONS };
+})();
+
+/* ---------------- Puzzle of the day: a mate in 1, rotating by day ---------------- */
+const DailyPuzzle = (() => {
+  const PUZZLES = [
+    { fen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1', move: 'f7g7' },
+    { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', move: 'a1a8' },
+    { fen: '6rk/5ppp/3N4/8/8/8/8/7K w - - 0 1', move: 'd6f7' },
+    { fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', move: 'g1g7' }
+  ];
+  function today() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const day = Math.floor((now - start) / 86400000);
+    return PUZZLES[day % PUZZLES.length];
+  }
+  function solvedToday() {
+    const p = Progress.get();
+    return p.puzzleLastDay === Core.todayISO();
+  }
+  return { today: today, solvedToday: solvedToday, PUZZLES: PUZZLES };
+})();
+
+/* ---------------- Online: shared-code matches via the NES:Chess server ----------------
+   The client talks to the server at /api/match on the same origin (Vercel).
+   No keys live in this file. When the app is opened somewhere without the
+   server (for example GitHub Pages), the calls fail and the view says so. */
+const Online = (() => {
+  const { $, esc, t, toast } = Core;
+  const SESSION_KEY = 'nes_chess_online';
+  const POLL_MS = 2000;
+  let session = null;      // { code, color, name }
+  let pollTimer = null, lastFen = null, lastStatus = null;
+  try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
+  function saveSession() {
+    try {
+      if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+  }
+  async function apiCall(action, body) {
+    const res = await fetch('/api/match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action: action }, body || {}))
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data) throw new Error((data && data.error) || 'server');
+    return data;
+  }
+  function serverDown(err) {
+    return !err || err.message === 'server' || err.message === 'Failed to fetch' || err.name === 'TypeError';
+  }
+  async function createMatch(name) {
+    const d = await apiCall('create', { name: name });
+    session = { code: d.code, color: 'white', name: name };
+    saveSession();
+    startPolling();
+    return d;
+  }
+  async function joinMatch(code, name) {
+    const d = await apiCall('join', { code: code, name: name });
+    session = { code: d.code, color: d.color, name: name };
+    saveSession();
+    lastFen = d.fen; lastStatus = d.status;
+    startPolling();
+    return d;
+  }
+  async function sendMove(move) {
+    if (!session) return null;
+    return apiCall('move', { code: session.code, color: session.color, from: move.from, to: move.to, promotion: move.promotion || null });
+  }
+  async function resign() {
+    if (!session) return null;
+    const d = await apiCall('resign', { code: session.code, color: session.color });
+    stopPolling();
+    return d;
+  }
+  async function rematch() {
+    if (!session) return null;
+    const d = await apiCall('rematch', { code: session.code, color: session.color });
+    session.color = d.color; saveSession();
+    lastFen = d.fen; lastStatus = d.status;
+    startPolling();
+    return d;
+  }
+  function leave() { session = null; saveSession(); stopPolling(); lastFen = null; lastStatus = null; }
+  function getSession() { return session; }
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(async () => {
+      if (!session) { stopPolling(); return; }
+      try {
+        const d = await apiCall('state', { code: session.code });
+        lastStatus = d.status;
+        if (d.fen && d.fen !== lastFen) {
+          lastFen = d.fen;
+          Game.applyOnlineFen(d.fen, d);
+        }
+        if (d.status === 'finished') { stopPolling(); Game.applyOnlineFen(d.fen, d); }
+        if (d.status === 'waiting' && Game.mode === 'online') Online.renderCard();
+      } catch (e) { /* keep polling; the server may come back */ }
+    }, POLL_MS);
+  }
+  function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+  function renderCard() {
+    const wrap = $('#onlineCard');
+    if (!wrap) return;
+    if (!session) {
+      wrap.innerHTML =
+        '<div style="display:grid;gap:16px;">' +
+        '<div><h2 style="font-size:17px;margin-bottom:4px;">' + esc(t('Create match')) + '</h2>' +
+        '<p class="note" style="margin-bottom:10px;">' + esc(t('Share this code with your opponent.')) + '</p>' +
+        '<div class="field"><label>' + esc(t('Your name')) + '</label><input id="onCreateName" type="text" placeholder="Henry"></div>' +
+        '<button class="btn" id="onCreateBtn" type="button">' + esc(t('Create match')) + '</button></div>' +
+        '<div><h2 style="font-size:17px;margin-bottom:4px;">' + esc(t('Join match')) + '</h2>' +
+        '<div class="field"><label>' + esc(t('Your name')) + '</label><input id="onJoinName" type="text" placeholder="Henry"></div>' +
+        '<div class="field"><label>' + esc(t('Match code')) + '</label><input id="onJoinCode" type="text" maxlength="6" style="text-transform:uppercase;letter-spacing:0.2em;" placeholder="ABCDEF"></div>' +
+        '<p class="note" id="onErr" style="color:var(--red);min-height:18px;"></p>' +
+        '<button class="btn ghost" id="onJoinBtn" type="button">' + esc(t('Join')) + '</button></div></div>';
+      $('#onCreateBtn').addEventListener('click', async () => {
+        const name = ($('#onCreateName').value || '').trim() || 'Player';
+        $('#onCreateBtn').disabled = true;
+        try {
+          await createMatch(name);
+          Game.startOnline();
+          Core.go('play');
+        } catch (e) {
+          toast(serverDown(e) ? t('Online server is not reachable right now.') : String(e.message || e));
+        } finally { $('#onCreateBtn').disabled = false; }
+      });
+      $('#onJoinBtn').addEventListener('click', async () => {
+        const name = ($('#onJoinName').value || '').trim() || 'Player';
+        const code = ($('#onJoinCode').value || '').trim().toUpperCase();
+        const err = $('#onErr');
+        if (code.length !== 6) { err.textContent = t('Enter the code'); return; }
+        $('#onJoinBtn').disabled = true;
+        try {
+          await joinMatch(code, name);
+          Game.startOnline();
+          Core.go('play');
+        } catch (e) {
+          if (e.message === 'notfound') err.textContent = t('Match not found. Check the code and try again.');
+          else if (e.message === 'full') err.textContent = t('Match is full.');
+          else err.textContent = t('Online server is not reachable right now.');
+        } finally { $('#onJoinBtn').disabled = false; }
+      });
+      return;
+    }
+    wrap.innerHTML =
+      '<h2 style="font-size:17px;margin-bottom:4px;">' + esc(t('Online match')) + '</h2>' +
+      '<p class="note">' + esc(t('Share this code with your opponent.')) + '</p>' +
+      '<div class="ch-code-big num">' + esc(session.code) + '</div>' +
+      '<p style="margin-bottom:10px;">' + esc(session.color === 'white' ? t('You are White') : t('You are Black')) + '</p>' +
+      '<div class="toolbar-row"><button class="btn" id="onOpenBoardBtn" type="button">' + esc(t('Play')) + '</button>' +
+      '<button class="btn ghost" id="onCopyBtn" type="button">' + esc(t('Copy code')) + '</button>' +
+      '<button class="btn ghost" id="onLeaveBtn" type="button">' + esc(t('Leave match')) + '</button></div>';
+    $('#onOpenBoardBtn').addEventListener('click', () => { Game.startOnline(); Core.go('play'); });
+    $('#onCopyBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(session.code); toast(t('Code copied')); }
+      catch (e) { toast(session.code); }
+    });
+    $('#onLeaveBtn').addEventListener('click', () => { leave(); renderCard(); });
+  }
+  return {
+    renderCard: renderCard, createMatch: createMatch, joinMatch: joinMatch, sendMove: sendMove,
+    resign: resign, rematch: rematch, leave: leave, getSession: getSession,
+    startPolling: startPolling, stopPolling: stopPolling, serverDown: serverDown, apiCall: apiCall
+  };
+})();
+
+/* ---------------- Support: contact + coffee, same pattern as the other NES apps ---------------- */
+const Support = (() => {
+  const { $, esc, t, toast } = Core;
+  let shotBlob = null, shotName = '';
+  function renderCards() {
+    const c = $('#contactCard'), k = $('#coffeeCard');
+    if (c) {
+      c.innerHTML =
+        '<h2 style="font-size:17px;margin-bottom:6px;">' + esc(t('Contact us')) + '</h2>' +
+        '<p class="note" style="margin-bottom:12px;">' + esc(t('Questions, feedback, or a coffee for the creator.')) + '</p>' +
+        '<div class="toolbar-row" style="margin-bottom:12px;">' +
+        '<a class="btn small" href="https://t.me/henzofflimits" target="_blank" rel="noopener">Telegram</a>' +
+        '<a class="btn ghost small" href="mailto:hezlabdev@gmail.com">' + esc(t('Email us')) + '</a></div>' +
+        '<div class="field"><label>' + esc(t('Ask a question')) + '</label><textarea id="qText" rows="3" placeholder="' + esc(t('Your question')) + '"></textarea></div>' +
+        '<button class="btn ghost small" id="qSendBtn" type="button">' + esc(t('Send')) + '</button>';
+      $('#qSendBtn').addEventListener('click', () => {
+        const q = ($('#qText').value || '').trim();
+        if (!q) return;
+        window.open('https://t.me/henzofflimits?text=' + encodeURIComponent(q), '_blank');
+      });
+    }
+    if (k) renderCoffee(k);
+  }
+  async function renderCoffee(k) {
+    const list = (await Store.getAll('coffees')).filter(x => x.accountId === Account.accountId());
+    k.innerHTML =
+      '<h2 style="font-size:17px;margin-bottom:6px;">' + esc(t('Buy the creator a cup of coffee')) + '</h2>' +
+      '<p class="note" style="margin-bottom:10px;">KBZPay: Thitsar (******2394)</p>' +
+      '<img class="support-qr" src="kbzpay-qr.jpg" alt="KBZPay QR">' +
+      '<div class="field" style="margin-top:12px;"><label>Amount (Ks)</label><input id="coffeeAmount" type="number" min="0" step="500" placeholder="5000"></div>' +
+      '<div class="field"><label>Screenshot (optional)</label><input id="coffeeShot" type="file" accept="image/*"></div>' +
+      '<div id="coffeePreview"></div>' +
+      '<button class="btn small" id="coffeeSaveBtn" type="button">' + esc(t('Send')) + '</button>' +
+      '<h3 style="margin:16px 0 8px;">' + esc(t('Your coffees')) + '</h3>' +
+      (list.length ? '<ul style="padding-left:18px;">' + list.map(x => '<li>' + esc(String(x.amount || '')) + ' Ks · ' + esc(x.date || '') + (x.hasShot ? ' · ' + esc(t('Screenshot')) : '') + '</li>').join('') + '</ul>' : '<p class="note">' + esc(t('No coffees yet.')) + '</p>');
+    const shot = $('#coffeeShot');
+    if (shot) shot.addEventListener('change', () => {
+      const f = shot.files && shot.files[0];
+      shotBlob = f || null; shotName = f ? f.name : '';
+      const pv = $('#coffeePreview');
+      if (pv) pv.innerHTML = f ? '<p class="note">' + esc(f.name) + '</p>' : '';
+    });
+    $('#coffeeSaveBtn').addEventListener('click', async () => {
+      const amount = Number(($('#coffeeAmount').value || '').replace(/[^0-9]/g, '') || 0);
+      const rec = { id: Core.uid(), accountId: Account.accountId(), amount: amount, date: Core.todayISO(), hasShot: !!shotBlob };
+      await Store.put('coffees', rec);
+      if (shotBlob) { try { await Store.put('coffees', Object.assign({}, rec, { blob: shotBlob })); } catch (e) {} }
+      shotBlob = null; shotName = '';
+      toast(t('Send'));
+      renderCoffee(k);
+    });
+  }
+  return { renderCards: renderCards };
+})();
+
+/* ---------------- Home ---------------- */
+const Home = (() => {
+  const { $, esc, t } = Core;
+  const BOARD_THEMES = [
+    { id: 'classic', name: 'Classic', light: '#f5f1e8', dark: '#1a1a1a' },
+    { id: 'slate', name: 'Slate', light: '#e9e9e9', dark: '#555555' },
+    { id: 'marble', name: 'Marble', light: '#ffffff', dark: '#333333' },
+    { id: 'midnight', name: 'Midnight', light: '#cfcfcf', dark: '#0a0a0a' }
+  ];
+  function themeTiles(current) {
+    return '<div class="promo-row">' + BOARD_THEMES.map(th =>
+      '<button type="button" class="promo-tile' + (current === th.id ? ' sel' : '') + '" data-theme-pick="' + th.id + '">' +
+      '<span style="display:grid;grid-template-columns:repeat(2,14px);grid-template-rows:repeat(2,14px);border-radius:4px;overflow:hidden;">' +
+      '<i style="background:' + th.light + '"></i><i style="background:' + th.dark + '"></i>' +
+      '<i style="background:' + th.dark + '"></i><i style="background:' + th.light + '"></i></span>' +
+      '<span>' + esc(t(th.name)) + '</span></button>'
+    ).join('') + '</div>';
+  }
+  function render() {
+    const p = Progress.get();
+    const g = $('#kpiGames'), w = $('#kpiWins'), x = $('#kpiXp');
+    if (g) g.textContent = p.games || 0;
+    if (w) w.textContent = p.wins || 0;
+    if (x) x.textContent = p.xp || 0;
+    const rk = Progress.rankFor(p.xp || 0);
+    const rc = $('#rankCard');
+    if (rc) {
+      const pct = rk.next ? Math.min(100, Math.round(((p.xp || 0) - rk.cur.min) / (rk.next.min - rk.cur.min) * 100)) : 100;
+      rc.innerHTML = '<p class="kpi-label">' + esc(t('Rank')) + '</p>' +
+        '<h2 style="font-size:22px;">' + esc(rk.cur.name) + '</h2>' +
+        '<p class="note">' + (p.xp || 0) + ' XP' + (rk.next ? ' · ' + esc(t('Next rank')) + ': ' + esc(rk.next.name) + ' (' + rk.next.min + ' XP)' : '') + '</p>' +
+        '<div style="height:8px;border-radius:999px;background:var(--surface-3);margin-top:10px;overflow:hidden;"><i style="display:block;height:100%;width:' + pct + '%;background:var(--bw);border-radius:999px;"></i></div>';
+    }
+    const dc = $('#dailyPuzzleCard');
+    if (dc) {
+      const solved = DailyPuzzle.solvedToday();
+      dc.innerHTML = '<p class="kpi-label">' + esc(t('Puzzle of the day')) + '</p>' +
+        '<h2 style="font-size:19px;margin:4px 0;">' + esc(t('Checkmate in 1')) + '</h2>' +
+        '<p class="note" style="margin-bottom:10px;">' + esc(t('Find the one move that checkmates.')) + '</p>' +
+        '<button class="btn small" id="dailyPuzzleBtn" type="button">' + esc(solved ? t('Solved') : t('Solve it')) + '</button>';
+      $('#dailyPuzzleBtn').addEventListener('click', () => { Game.startPuzzle(); Core.go('play'); });
+    }
+    const tc = $('#homeThemeCard');
+    if (tc) {
+      tc.innerHTML = themeTiles((Account.get() && Account.get().boardTheme) || Core.settings.boardTheme || 'classic');
+      tc.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', async () => {
+        await Settings.setBoardTheme(b.dataset.themePick);
+        render();
+      }));
+    }
+    Account.renderHome();
+  }
+  return { render: render, BOARD_THEMES: BOARD_THEMES, themeTiles: themeTiles };
+})();
+
+/* ---------------- Settings ---------------- */
+const Settings = (() => {
+  const { $, $$, esc, t, toast } = Core;
+  async function setBoardTheme(id) {
+    Core.settings.boardTheme = id; Core.saveSettingsNow();
+    const acc = Account.get();
+    if (acc) { acc.boardTheme = id; await Account.save(); }
+    Board.refresh();
+  }
+  function renderCard() {
+    const wrap = $('#settingsCard');
+    if (!wrap) return;
+    const s = Core.settings;
+    const cur = (Account.get() && Account.get().boardTheme) || s.boardTheme || 'classic';
+    wrap.innerHTML =
+      '<h2 style="font-size:17px;margin-bottom:10px;">' + esc(t('Language')) + '</h2>' +
+      '<div class="seg" style="margin-bottom:16px;"><button type="button" data-setlang="en" class="' + (s.lang === 'en' ? 'on' : '') + '">EN</button><button type="button" data-setlang="my" class="' + (s.lang === 'my' ? 'on' : '') + '">MY</button></div>' +
+      '<h2 style="font-size:17px;margin-bottom:10px;">' + esc(t('Theme')) + '</h2>' +
+      '<div class="seg" style="margin-bottom:16px;"><button type="button" data-settheme="light" class="' + (s.theme === 'light' ? 'on' : '') + '">' + esc(t('Light')) + '</button><button type="button" data-settheme="dark" class="' + (s.theme === 'dark' ? 'on' : '') + '">' + esc(t('Dark')) + '</button></div>' +
+      '<h2 style="font-size:17px;margin-bottom:10px;">' + esc(t('Board theme')) + '</h2>' +
+      Home.themeTiles(cur) +
+      '<h2 style="font-size:17px;margin:16px 0 10px;">' + esc(t('Sound')) + '</h2>' +
+      '<div class="seg" style="margin-bottom:16px;"><button type="button" data-setsound="1" class="' + (s.sound ? 'on' : '') + '">' + esc(t('On')) + '</button><button type="button" data-setsound="0" class="' + (!s.sound ? 'on' : '') + '">' + esc(t('Off')) + '</button></div>' +
+      '<h2 style="font-size:17px;margin-bottom:10px;">' + esc(t('Bot difficulty')) + '</h2>' +
+      '<div class="seg" style="margin-bottom:16px;"><button type="button" data-setdiff="easy" class="' + (s.botDiff === 'easy' ? 'on' : '') + '">' + esc(t('Easy')) + '</button><button type="button" data-setdiff="medium" class="' + (s.botDiff === 'medium' ? 'on' : '') + '">' + esc(t('Medium')) + '</button><button type="button" data-setdiff="hard" class="' + (s.botDiff === 'hard' ? 'on' : '') + '">' + esc(t('Hard')) + '</button></div>' +
+      '<h2 style="font-size:17px;margin-bottom:10px;">' + esc(t('Clear all data')) + '</h2>' +
+      '<p class="note" style="margin-bottom:10px;">' + esc(t('This deletes your account, progress, and saved data on this device.')) + '</p>' +
+      '<button class="btn danger small" id="clearDataBtn" type="button">' + esc(t('Clear all data')) + '</button>' +
+      '<p class="note" style="margin-top:16px;">NES:Chess v' + Core.APP_VERSION + ' · ' + esc(t('Developed by HEZ Lab')) + '</p>';
+    wrap.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => { Core.applyLang(b.dataset.setlang); renderCard(); Home.render(); Game.refreshUI(); }));
+    wrap.querySelectorAll('[data-settheme]').forEach(b => b.addEventListener('click', () => { Core.applyTheme(b.dataset.settheme); renderCard(); }));
+    wrap.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', async () => { await setBoardTheme(b.dataset.themePick); renderCard(); Home.render(); }));
+    wrap.querySelectorAll('[data-setsound]').forEach(b => b.addEventListener('click', () => { Core.settings.sound = b.dataset.setsound === '1'; Core.saveSettingsNow(); renderCard(); }));
+    wrap.querySelectorAll('[data-setdiff]').forEach(b => b.addEventListener('click', () => { Core.settings.botDiff = b.dataset.setdiff; Core.saveSettingsNow(); renderCard(); }));
+    const clr = $('#clearDataBtn');
+    let armed = false;
+    clr.addEventListener('click', async () => {
+      if (!armed) { armed = true; clr.textContent = t('Try again'); setTimeout(() => { armed = false; clr.textContent = t('Clear all data'); }, 4000); return; }
+      await Store.clearAll();
+      try { localStorage.removeItem('nes_chess_settings'); localStorage.removeItem('nes_chess_session'); localStorage.removeItem('nes_chess_online'); } catch (e) {}
+      toast(t('All data cleared.'));
+      setTimeout(() => location.reload(), 600);
+    });
+  }
+  return { renderCard: renderCard, setBoardTheme: setBoardTheme };
+})();
+
+/* ---------------- Terms and Cookie Policy text ---------------- */
+function renderTerms() {
+  const $ = Core.$;
+  const el = $('#termsBody');
+  if (!el) return;
+  el.innerHTML = '<h2 style="font-size:17px;margin-bottom:8px;">Terms and Conditions, Version 1.0, 10 December 2026</h2>' +
+    '<ol style="padding-left:20px;display:flex;flex-direction:column;gap:10px;">' +
+    '<li><b>The app.</b> NES:Chess is a chess game that runs in your browser. Bot games, local games, lessons and puzzles run fully on your device.</li>' +
+    '<li><b>Your account.</b> Accounts are stored only on your device. You are responsible for your account details. There is no password recovery on this device.</li>' +
+    '<li><b>Your progress.</b> Games, XP, ranks and lessons are saved on this device only. Clearing your browser data deletes them.</li>' +
+    '<li><b>Online play.</b> Online matches use the NES:Chess server only to pass moves between the two players in a match. No chat is stored. Abusive use may be blocked.</li>' +
+    '<li><b>Fair play.</b> Play honestly. Using an outside engine during an online match is cheating and is not allowed.</li>' +
+    '<li><b>Coffee and donations.</b> Coffee donations are voluntary gifts to the creator through KBZPay. They are not purchases and are not refundable.</li>' +
+    '<li><b>Liability.</b> The app is provided as it is, with no promise that it is error free. The creator is not liable for lost progress or missed games.</li>' +
+    '<li><b>Changes.</b> These terms may change with a new version. The version number above shows which terms you agreed to.</li></ol>';
+}
+function renderCookies() {
+  const $ = Core.$;
+  const el = $('#cookiesBody');
+  if (!el) return;
+  el.innerHTML = '<h2 style="font-size:17px;margin-bottom:8px;">Cookie Policy, Version 1.0, 10 December 2026</h2>' +
+    '<p>NES:Chess does not use tracking cookies and does not show third-party ads. The app stores your settings, account, progress and coffee records in your browser using localStorage and IndexedDB, on your device only. Online matches send only the moves of that match to the NES:Chess server. The chess rules engine (chess.js) and fonts load from public CDNs, which may log the request as any website visit does. You can clear everything the app stored with Clear all data in Settings.</p>';
+}
+
+/* ---------------- Game: owns the Chess instance, modes, bot turns, lessons, online sync ---------------- */
+const Game = (() => {
+  const { $, $$, esc, t, toast } = Core;
+  const ENGINE_OK = typeof Chess !== 'undefined';
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  let game = null;
+  let mode = 'bot';
+  let botThinking = false;
+  let lesson = null, puzzle = null, over = false, flipped = false;
+  let onlineData = null;
+  function newChess(fen) {
+    if (!ENGINE_OK) return null;
+    const g = new Chess();
+    if (fen) { try { g.load(fen); } catch (e) {} }
+    return g;
+  }
+  function modeLabel() {
+    if (mode === 'bot') return t('vs Bot') + ' · ' + t(Core.settings.botDiff === 'easy' ? 'Easy' : Core.settings.botDiff === 'medium' ? 'Medium' : 'Hard');
+    if (mode === 'local') return t('vs Friend');
+    if (mode === 'online') return t('Online match');
+    if (mode === 'lesson' && lesson) return t('Lesson') + ': ' + Lessons.titleOf(lesson.def);
+    if (mode === 'puzzle') return t('Puzzle');
+    return '';
+  }
+  function setupBoard() {
+    $('#playTitle').textContent = mode === 'lesson' && lesson ? Lessons.titleOf(lesson.def)
+      : mode === 'puzzle' ? t('Puzzle of the day')
+      : mode === 'online' ? t('Online match')
+      : t('Play');
+    $('#playSub').textContent = mode === 'lesson' && lesson ? Lessons.textOf(lesson.def)
+      : mode === 'puzzle' ? t('Find the one move that checkmates.')
+      : modeLabel();
+    $('#playModeRow').style.display = (mode === 'bot' || mode === 'local') ? '' : 'none';
+    $('#resignBtn').style.display = (mode === 'lesson' || mode === 'puzzle') ? 'none' : '';
+    $$('#playModeSeg button').forEach(b => b.classList.toggle('on', (mode === 'bot' && b.dataset.mode === 'bot') || (mode === 'local' && b.dataset.mode === 'local')));
+    $$('#botDiffSeg button').forEach(b => b.classList.toggle('on', b.dataset.diff === Core.settings.botDiff));
+    $('#botDiffSeg').style.display = mode === 'bot' ? '' : 'none';
+  }
+  function startGame(fen) {
+    game = newChess(fen || START_FEN);
+    over = false; botThinking = false;
+    if (!game) {
+      $('#playStatusText').textContent = 'Chess engine could not load. Check your connection and reload.';
+      return;
+    }
+    Board.init($('#chessBoard'), game, {
+      flipped: flipped,
+      canMove: canMoveNow,
+      onMove: afterMove
+    });
+    setupBoard();
+    renderMoves(); renderCaptured(); updateStatus();
+  }
+  function canMoveNow() {
+    if (!game || over) return false;
+    if (mode === 'bot') return game.turn() === 'w' && !botThinking;
+    if (mode === 'local' || mode === 'lesson' || mode === 'puzzle') return true;
+    if (mode === 'online') {
+      const s = Online.getSession();
+      return !!s && onlineData && onlineData.status === 'active' && game.turn() === (s.color === 'white' ? 'w' : 'b');
+    }
+    return false;
+  }
+  function startBot() { mode = 'bot'; lesson = null; puzzle = null; onlineData = null; flipped = false; startGame(); }
+  function startLocal() { mode = 'local'; lesson = null; puzzle = null; onlineData = null; flipped = false; startGame(); }
+  function startLesson(id) {
+    const def = LESSONS.find(l => l.id === id);
+    if (!def) return;
+    mode = 'lesson'; lesson = { def: def, step: 0 }; puzzle = null; onlineData = null; flipped = false;
+    startGame(def.fen);
+  }
+  function startPuzzle() {
+    const p = DailyPuzzle.today();
+    mode = 'puzzle'; puzzle = { move: p.move, solved: DailyPuzzle.solvedToday() }; lesson = null; onlineData = null; flipped = false;
+    startGame(p.fen);
+  }
+  async function startOnline() {
+    const s = Online.getSession();
+    if (!s) { Core.go('online'); return; }
+    mode = 'online'; lesson = null; puzzle = null; flipped = s.color === 'black';
+    try {
+      const d = await Online.apiCall('state', { code: s.code });
+      onlineData = d;
+      startGame(d.fen || START_FEN);
+      if (d.moves && d.moves.length) {
+        const last = d.moves[d.moves.length - 1];
+        Board.setLastMove({ from: last.from, to: last.to });
+      }
+      Online.startPolling();
+    } catch (e) {
+      toast(t('Online server is not reachable right now.'));
+      startGame(START_FEN);
+    }
+  }
+  function applyOnlineFen(fen, data) {
+    if (mode !== 'online' || !game) return;
+    onlineData = data;
+    if (fen && fen !== game.fen()) {
+      try { game.load(fen); } catch (e) {}
+      if (data.moves && data.moves.length) {
+        const last = data.moves[data.moves.length - 1];
+        Board.setLastMove({ from: last.from, to: last.to });
+      }
+      Board.refresh(); renderMoves(); renderCaptured(); updateStatus();
+      Sounds.move();
+    }
+    if (data.status === 'finished') finishOnline(data);
+    else updateStatus();
+  }
+  function finishOnline(data) {
+    over = true;
+    const s = Online.getSession();
+    const result = data.result || '';
+    let text = result;
+    if (s && result.indexOf('wins') >= 0) {
+      const won = (result.indexOf('White') === 0 && s.color === 'white') || (result.indexOf('Black') === 0 && s.color === 'black');
+      text = won ? t('You win') : t('You lose');
+      Progress.recordGame(won ? 'win' : 'loss');
+      if (won) { Progress.addXp(100); Sounds.win(); } else Sounds.lose();
+    } else if (result.indexOf('Draw') === 0 || result === 'draw') {
+      text = t('Draw');
+      Progress.recordGame('draw'); Progress.addXp(25);
+    }
+    $('#playStatusText').textContent = t('Game over') + ' · ' + text;
+    Home.render();
+  }
+  function afterMove(res) {
+    renderMoves(); renderCaptured(); updateStatus();
+    if (mode === 'lesson') { checkLessonStep(res); return; }
+    if (mode === 'puzzle') { checkPuzzleStep(res); return; }
+    if (mode === 'online') {
+      const s = Online.getSession();
+      if (s) {
+        Online.sendMove(res).then(d => {
+          if (d) { onlineData = d; if (d.status === 'finished') finishOnline(d); }
+        }).catch(() => {});
+      }
+      updateStatus();
+      return;
+    }
+    if (checkGameOver()) return;
+    if (mode === 'bot' && game.turn() === 'b') scheduleBot();
+  }
+  function checkLessonStep(res) {
+    if (!lesson) return;
+    const step = lesson.def.steps[lesson.step];
+    if (!step) return;
+    const played = res.from + res.to;
+    if (played !== step.move) {
+      toast(t('Not quite, try again.'));
+      try { game.undo(); } catch (e) {}
+      Board.refresh(); renderMoves(); renderCaptured(); updateStatus();
+      return;
+    }
+    lesson.step += 1;
+    if (step.reply) {
+      setTimeout(() => {
+        try {
+          const r = game.move({ from: step.reply.slice(0, 2), to: step.reply.slice(2, 4) });
+          if (r) { Board.setLastMove({ from: r.from, to: r.to }); Sounds.move(); }
+        } catch (e) {}
+        Board.refresh(); renderMoves(); renderCaptured(); updateStatus();
+      }, 500);
+    }
+    if (lesson.step >= lesson.def.steps.length) {
+      setTimeout(() => completeLesson(), step.reply ? 900 : 300);
+    }
+    updateStatus();
+  }
+  async function completeLesson() {
+    if (!lesson) return;
+    over = true;
+    const p = Progress.get();
+    if ((p.lessonsDone || []).indexOf(lesson.def.id) < 0) {
+      p.lessonsDone = (p.lessonsDone || []).concat([lesson.def.id]);
+      await Progress.save();
+      await Progress.addXp(lesson.def.xp);
+    }
+    toast(t('Lesson complete') + ' · +' + lesson.def.xp + ' XP');
+    Sounds.win();
+    $('#playStatusText').textContent = t('Lesson complete') + ' · +' + lesson.def.xp + ' XP';
+    Home.render();
+  }
+  async function checkPuzzleStep(res) {
+    if (!puzzle) return;
+    const played = res.from + res.to;
+    if (played !== puzzle.move) {
+      toast(t('Not quite, try again.'));
+      try { game.undo(); } catch (e) {}
+      Board.refresh(); renderMoves(); renderCaptured(); updateStatus();
+      return;
+    }
+    over = true;
+    if (!DailyPuzzle.solvedToday()) {
+      const p = Progress.get();
+      p.puzzleLastDay = Core.todayISO();
+      p.puzzleStreak = (p.puzzleStreak || 0) + 1;
+      await Progress.save();
+      await Progress.addXp(20);
+      toast(t('Solved') + ' · +20 XP');
+    } else {
+      toast(t('Solved'));
+    }
+    Sounds.win();
+    $('#playStatusText').textContent = t('Solved') + ' · +20 XP';
+    Home.render();
+  }
+  function scheduleBot() {
+    if (botThinking || over || !game) return;
+    botThinking = true;
+    $('#playStatusText').textContent = t('The bot thinks for a moment.');
+    setTimeout(() => {
+      botThinking = false;
+      if (over || !game || game.turn() !== 'b') { updateStatus(); return; }
+      const mv = Bot.bestMove(game, Core.settings.botDiff);
+      if (mv) Board.applyMove({ from: mv.from, to: mv.to, promotion: mv.promotion || 'q' });
+      else checkGameOver();
+    }, 450 + Math.random() * 350);
+  }
+  function drawReason() {
+    if (game.in_stalemate()) return t('Stalemate');
+    if (game.insufficient_material()) return t('Draw') + ' · insufficient material';
+    if (game.in_threefold_repetition()) return t('Draw') + ' · threefold repetition';
+    return t('Draw');
+  }
+  function checkGameOver() {
+    if (!game || over) return false;
+    if (game.in_checkmate()) {
+      over = true;
+      const winner = game.turn() === 'w' ? 'b' : 'w';
+      const won = mode === 'bot' ? winner === 'w' : false;
+      $('#playStatusText').textContent = t('Checkmate') + ' · ' + (winner === 'w' ? t('White wins') : t('Black wins'));
+      if (mode === 'bot') {
+        Progress.recordGame(won ? 'win' : 'loss');
+        if (won) { Progress.addXp(Core.settings.botDiff === 'hard' ? 100 : Core.settings.botDiff === 'medium' ? 75 : 50); Sounds.win(); }
+        else Sounds.lose();
+      } else if (mode === 'local') {
+        const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save();
+        Sounds.win();
+      }
+      Home.render();
+      return true;
+    }
+    if (game.in_stalemate() || game.in_draw()) {
+      over = true;
+      $('#playStatusText').textContent = drawReason();
+      if (mode === 'bot') { Progress.recordGame('draw'); Progress.addXp(10); }
+      else if (mode === 'local') { const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save(); }
+      Sounds.win();
+      Home.render();
+      return true;
+    }
+    return false;
+  }
+  function updateStatus() {
+    if (!game) return;
+    if (over) return;
+    const el = $('#playStatusText');
+    if (!el) return;
+    let text;
+    if (mode === 'online') {
+      const s = Online.getSession();
+      const mine = s && game.turn() === (s.color === 'white' ? 'w' : 'b');
+      text = mine ? t('Your turn') : t("Opponent's turn");
+    } else if (mode === 'lesson' && lesson) {
+      text = t('Lesson') + ' ' + (lesson.step + 1) + '/' + lesson.def.steps.length;
+    } else if (mode === 'puzzle') {
+      text = t('Puzzle of the day');
+    } else {
+      text = game.turn() === 'w' ? t('White to move') : t('Black to move');
+    }
+    if (game.in_check()) text += ' · ' + t('Check');
+    el.textContent = text;
+    const mn = $('#playMoveNo');
+    if (mn) mn.textContent = t('Move') + ' ' + Math.ceil(game.history().length / 2);
+  }
+  function renderMoves() {
+    const el = $('#moveList');
+    if (!el || !game) return;
+    const h = game.history({ verbose: true });
+    if (!h.length) { el.innerHTML = '<span class="note">' + esc(t('No moves yet. White starts.')) + '</span>'; return; }
+    let out = '';
+    for (let i = 0; i < h.length; i += 2) {
+      const n = i / 2 + 1;
+      out += '<b>' + n + '.</b> ' + esc(h[i].san) + (h[i + 1] ? ' ' + esc(h[i + 1].san) : '') + '  ';
+    }
+    el.innerHTML = out;
+    el.scrollTop = el.scrollHeight;
+  }
+  function renderCaptured() {
+    if (!game) return;
+    const start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+    const cur = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+    game.board().forEach(row => row.forEach(pc => { if (pc) cur[pc.color][pc.type] += 1; }));
+    const capByWhite = [], capByBlack = [];
+    ['q', 'r', 'b', 'n', 'p'].forEach(tp => {
+      for (let i = 0; i < (start[tp] - cur.b[tp]); i++) capByWhite.push(tp);
+      for (let i = 0; i < (start[tp] - cur.w[tp]); i++) capByBlack.push(tp);
+    });
+    const wEl = $('#capturedWhite'), bEl = $('#capturedBlack');
+    if (wEl) wEl.innerHTML = (capByWhite.length ? '<span class="note">' + esc(t('Captured')) + ':</span> ' : '') + capByWhite.map(tp => Pieces.svg(tp, 'b')).join('');
+    if (bEl) bEl.innerHTML = (capByBlack.length ? '<span class="note">' + esc(t('Captured')) + ':</span> ' : '') + capByBlack.map(tp => Pieces.svg(tp, 'w')).join('');
+  }
+  function undo() {
+    if (!game || over) return;
+    if (mode === 'online') { toast(t('Not your turn.')); return; }
+    if (mode === 'bot') {
+      try { game.undo(); game.undo(); } catch (e) {}
+    } else {
+      try { game.undo(); } catch (e) {}
+    }
+    Board.refresh(); renderMoves(); renderCaptured(); updateStatus();
+  }
+  function flip() { flipped = !flipped; Board.setFlipped(flipped); }
+  async function resign() {
+    if (!game || over) return;
+    if (mode === 'online') {
+      try { await Online.resign(); } catch (e) {}
+      over = true;
+      toast(t('You resigned.'));
+      $('#playStatusText').textContent = t('You resigned.');
+      return;
+    }
+    over = true;
+    const winner = game.turn() === 'w' ? 'b' : 'w';
+    $('#playStatusText').textContent = t('Game over') + ' · ' + (winner === 'w' ? t('White wins') : t('Black wins'));
+    if (mode === 'bot') { Progress.recordGame('loss'); Sounds.lose(); }
+    else if (mode === 'local') { const p = Progress.get(); p.games = (p.games || 0) + 1; Progress.save(); }
+    Home.render();
+  }
+  function newGame() {
+    if (mode === 'lesson' && lesson) startLesson(lesson.def.id);
+    else if (mode === 'puzzle') startPuzzle();
+    else if (mode === 'online') {
+      Online.rematch().then(() => Game.startOnline()).catch(() => toast(t('Online server is not reachable right now.')));
+    }
+    else if (mode === 'local') startLocal();
+    else startBot();
+  }
+  function refreshUI() { if (game) { setupBoard(); updateStatus(); renderMoves(); renderCaptured(); } }
+  function init() {
+    if (!ENGINE_OK) {
+      const st = $('#playStatusText');
+      if (st) st.textContent = 'Chess engine could not load. Check your connection and reload.';
+    }
+    startBot();
+    $('#heroPlayBotBtn').addEventListener('click', () => { startBot(); Core.go('play'); });
+    $$('#playModeSeg button').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.mode === 'bot') startBot();
+      else startLocal();
+    }));
+    $$('#botDiffSeg button').forEach(b => b.addEventListener('click', () => {
+      Core.settings.botDiff = b.dataset.diff; Core.saveSettingsNow();
+      $$('#botDiffSeg button').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    $('#newGameBtn').addEventListener('click', newGame);
+    $('#undoBtn').addEventListener('click', undo);
+    $('#flipBtn').addEventListener('click', flip);
+    $('#resignBtn').addEventListener('click', resign);
+  }
+  return {
+    init: init, startBot: startBot, startLocal: startLocal, startLesson: startLesson,
+    startPuzzle: startPuzzle, startOnline: startOnline, applyOnlineFen: applyOnlineFen,
+    newGame: newGame, undo: undo, flip: flip, resign: resign, refreshUI: refreshUI,
+    get mode() { return mode; }, get game() { return game; }, get over() { return over; },
+    get lesson() { return lesson; }, ENGINE_OK: ENGINE_OK
+  };
+})();
+
+
+/* ---------------- Maintenance jump game ----------------
+   Chrome-dino style endless runner, maintenance screen only. A small
+   runner jumps over obstacles: tap, click or Space to jump. The score
+   counts up, the speed rises with the score, a hit ends the run, tap
+   to play again. Best score is saved on this device. When
+   prefers-reduced-motion is on, nothing auto-moves: each tap steps
+   the world forward once instead. Drawing is skipped when the canvas
+   has no 2d context (headless test envs), but the game state still
+   runs, so it stays testable. */
+const MaintGame = (() => {
+  const W = 320, H = 96, GROUND_Y = 78;
+  const RUN_X = 28, RUN_W = 18, RUN_H = 20;
+  const GRAV = 0.6, JUMP_V = 7, BASE_SPEED = 2.4;
+  const REDUCED_STEP = 30;
+  let canvas = null, ctx = null, hint = null, tFn = null, bg = '#ffffff';
+  let bestKey = '', color = '#888888', muted = '#888888';
+  let status = 'idle'; // idle | running | over
+  let runnerY = 0, runnerVy = 0, reduced = false;
+  let obstacles = [], spawnIn = 110, dist = 0, score = 0, best = 0;
+  let rafId = 0, timerId = 0, lastTs = 0, frame = 0, bound = false;
+
+  function readColor(varName, fallback) {
+    try {
+      const v = window.getComputedStyle(canvas).getPropertyValue(varName);
+      if (v && v.trim()) return v.trim();
+    } catch (e) {}
+    return fallback;
+  }
+  function loadBest() {
+    try { best = Number(localStorage.getItem(bestKey) || 0) || 0; } catch (e) { best = 0; }
+  }
+  function saveBest() {
+    try { localStorage.setItem(bestKey, String(best)); } catch (e) {}
+  }
+  function setHint() {
+    if (!hint || !tFn) return;
+    hint.textContent = status === 'over' ? tFn('Tap to play again') : tFn('Tap to play');
+  }
+  function refreshHint() { setHint(); }
+  function speed() { return BASE_SPEED + Math.min(2.6, score / 400); }
+  function spawnObstacle() {
+    const h = 15 + Math.floor(Math.random() * 9);
+    const w = 9 + Math.floor(Math.random() * 7);
+    obstacles.push({ x: W + 12, w, h });
+    if (Math.random() < 0.3) obstacles.push({ x: W + 12 + w + 14, w: 9, h: 15 });
+    spawnIn = 150 + Math.random() * 170;
+  }
+  function advanceWorld(dx) {
+    dist += dx;
+    score = Math.floor(dist / 10);
+    for (let i = 0; i < obstacles.length; i++) obstacles[i].x -= dx;
+    while (obstacles.length && obstacles[0].x + obstacles[0].w < -20) obstacles.shift();
+    spawnIn -= dx;
+    if (spawnIn <= 0) spawnObstacle();
+  }
+  function physics(f) {
+    if (runnerY > 0 || runnerVy > 0) {
+      runnerVy -= GRAV * f;
+      runnerY += runnerVy * f;
+      if (runnerY <= 0) { runnerY = 0; runnerVy = 0; }
+    }
+  }
+  function hit() {
+    const rx0 = RUN_X + 2, rx1 = RUN_X + RUN_W - 2;
+    const ry0 = GROUND_Y - RUN_H - runnerY, ry1 = GROUND_Y - runnerY;
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if (o.x < rx1 && o.x + o.w > rx0 && GROUND_Y - o.h < ry1 && GROUND_Y > ry0) return true;
+    }
+    return false;
+  }
+  function gameOver() {
+    status = 'over';
+    stopLoop();
+    if (score > best) { best = score; saveBest(); }
+    setHint();
+    draw();
+  }
+  function step(dtMs) {
+    if (status !== 'running') return;
+    const f = Math.max(0.25, Math.min(4, dtMs / 16.7));
+    frame++;
+    physics(f);
+    advanceWorld(speed() * f);
+    if (hit()) gameOver();
+    draw();
+  }
+  function draw() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = muted;
+    ctx.fillRect(0, GROUND_Y, W, 2);
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(score).padStart(4, '0'), W - 6, 14);
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText('HI ' + String(best).padStart(4, '0'), W - 6, 28);
+    ctx.fillStyle = color;
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i], top = GROUND_Y - o.h;
+      ctx.fillRect(o.x, top, o.w, o.h);
+      ctx.fillRect(o.x - 3, top + Math.floor(o.h / 2), 3, 4);
+      ctx.fillRect(o.x + o.w, top + Math.floor(o.h / 3), 3, 4);
+    }
+    const rx = RUN_X, ry = GROUND_Y - RUN_H - runnerY;
+    const leg = (frame % 20 < 10) ? 2 : -2;
+    ctx.fillStyle = color;
+    ctx.fillRect(rx, ry + 8, RUN_W, 12);
+    ctx.fillRect(rx + 11, ry, 9, 9);
+    ctx.fillRect(rx + 19, ry + 3, 4, 4);
+    ctx.fillRect(rx - 7, ry + 10, 8, 4);
+    ctx.fillRect(rx + 3, ry + RUN_H - 5 + leg, 4, 5);
+    ctx.fillRect(rx + 11, ry + RUN_H - 5 - leg, 4, 5);
+    ctx.fillStyle = bg;
+    ctx.fillRect(rx + 15, ry + 3, 2, 2);
+  }
+  function loop(ts) {
+    if (status !== 'running' || reduced) return;
+    const dt = lastTs ? Math.min(50, ts - lastTs) : 16.7;
+    lastTs = ts;
+    step(dt);
+    if (status === 'running') rafId = requestAnimationFrame(loop);
+  }
+  function startLoop() {
+    if (reduced) return;
+    if (typeof requestAnimationFrame === 'function') {
+      lastTs = 0;
+      rafId = requestAnimationFrame(loop);
+    } else {
+      timerId = setInterval(() => step(16.7), 16);
+    }
+  }
+  function stopLoop() {
+    if (rafId) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (timerId) { clearInterval(timerId); timerId = 0; }
+  }
+  function start() {
+    stopLoop();
+    status = 'running';
+    runnerY = 0; runnerVy = 0;
+    obstacles = []; spawnIn = 110; dist = 0; score = 0; frame = 0;
+    setHint();
+    draw();
+    startLoop();
+  }
+  function tap() {
+    if (status === 'idle' || status === 'over') { start(); return; }
+    if (runnerY === 0) runnerVy = JUMP_V;
+    if (reduced) {
+      frame++;
+      physics(2);
+      advanceWorld(REDUCED_STEP);
+      if (hit()) gameOver();
+      draw();
+    }
+  }
+  function init(opts) {
+    canvas = document.getElementById('dinoCanvas');
+    hint = document.getElementById('dinoHint');
+    if (!canvas) return false;
+    tFn = (opts && opts.t) || (s => s);
+    bestKey = (opts && opts.bestKey) || '';
+    color = readColor((opts && opts.colorVar) || '--ink', (opts && opts.colorFallback) || '#888888');
+    muted = readColor('--muted', (opts && opts.mutedFallback) || '#888888');
+    try { bg = window.getComputedStyle(canvas).backgroundColor || '#ffffff'; } catch (e) { bg = '#ffffff'; }
+    reduced = opts && opts.reduced != null ? !!opts.reduced
+      : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    try { ctx = canvas.getContext ? canvas.getContext('2d') : null; } catch (e) { ctx = null; }
+    loadBest();
+    status = 'idle';
+    setHint();
+    draw();
+    if (!bound) {
+      bound = true;
+      canvas.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+      window.addEventListener('keydown', e => {
+        if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
+        if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault();
+        tap();
+      });
+    }
+    return true;
+  }
+  function state() {
+    return { status, score, best, speed: speed(), runnerY, grounded: runnerY === 0, obstacles, reduced, dist: Math.floor(dist) };
+  }
+  return { init, start, tap, jump: tap, step, stopLoop, startLoop, state, refreshHint };
+})();
+
+/* ---------------- App init ---------------- */
+async function initApp() {
+  const $ = Core.$, $$ = Core.$$;
+  if (Core.MAINTENANCE) { Core.startMaintenance(); return; }
+  Core.clearMaintenanceStart();
+  Core.applyTheme(Core.settings.theme);
+  Core.applyLang(Core.settings.lang, true);
+  await Account.loadSession();
+  await Progress.load();
+  Game.init();
+  Home.render();
+  $('#themeBtn').addEventListener('click', () => Core.applyTheme(Core.settings.theme === 'dark' ? 'light' : 'dark'));
+  $$('#langSeg button').forEach(b => b.addEventListener('click', () => {
+    Core.applyLang(b.dataset.lang);
+    Core.route(); Home.render(); Game.refreshUI();
+  }));
+  window.addEventListener('hashchange', Core.route);
+  $('#termsAgreeBtn').addEventListener('click', () => {
+    Core.settings.termsAccepted = true; Core.settings.termsVersion = Core.TERMS_VERSION;
+    Core.settings.termsDate = Core.todayISO(); Core.saveSettingsNow();
+    Core.hideTermsGate(); Core.maybeShowWhatsNew();
+  });
+  $('#termsDeclineBtn').addEventListener('click', () => {
+    $('#termsDeclineNote').textContent = Core.t('Thanks for reading. You can review the terms any time and agree when you are ready.');
+  });
+  $('#termsGateLink').addEventListener('click', () => { Core.hideTermsGate(); Core.go('terms'); });
+  $('#whatsNewCloseBtn').addEventListener('click', Core.closeWhatsNew);
+  $('#promoCancelBtn').addEventListener('click', () => { $('#promoModal').classList.add('hidden'); });
+  Core.renderVersion();
+  Core.route();
+  Core.showTermsGate();
+  Core.maybeShowWhatsNew();
+  const bf = $('#bootBarFill'); if (bf) bf.style.width = '100%';
+}
+initApp();
+/* Test hook: the verification suite drives the app through this. */
+window.__nesChess = { Core: Core, Store: Store, Avatars: Avatars, Account: Account, Progress: Progress, Sounds: Sounds, Pieces: Pieces, Board: Board, Bot: Bot, Lessons: Lessons, DailyPuzzle: DailyPuzzle, Online: Online, Support: Support, Home: Home, Settings: Settings, Game: Game };
+</script>
+</body>
+</html>
